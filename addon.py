@@ -31,7 +31,7 @@ def setUrl(pQuery):
 def getRequest2(url):
     try:
         context = ssl._create_unverified_context()
-        request = urllib2.Request(url)
+        request = urllib2.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
         response = json.load(urllib2.urlopen(request, context=context))
         return response
     except Exception as e:
@@ -39,7 +39,7 @@ def getRequest2(url):
 
 def getRequest3(url):
     try:
-        request = urllib.request.Request(url)
+        request = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
         response = json.load(urllib.request.urlopen(request))
         return response
     except Exception as e:

@@ -17,16 +17,16 @@ PWD=addon.getSetting('pwd')
 
 baseURL = 'https://api.themoviedb.org/3/'
 basePARM = '?api_key=fb77526161109488c45abd0f75960a0f'
-HEADERS = {'Accept': 'application/json','Content-Type': 'application/json'}
+HEADERS = {'Accept': 'application/json','Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0'}
 
 def getTMDBbyId(dbtype, IMDBNumber):
     tmdbId = ''
     if dbtype=='tv':
-        request = urllib2.Request(baseURL + 'find/' + IMDBNumber + basePARM + '&external_source=tvdb_id')
+        request = urllib2.Request(baseURL + 'find/' + IMDBNumber + basePARM + '&external_source=tvdb_id', headers={'User-Agent': 'Mozilla/5.0'})
         response = json.loads(urllib2.urlopen(request, timeout=3).read())
         tmdbId = response["tv_results"][0]["id"]
     else:
-        request = urllib2.Request(baseURL + 'find/' + IMDBNumber + basePARM + '&external_source=imdb_id')
+        request = urllib2.Request(baseURL + 'find/' + IMDBNumber + basePARM + '&external_source=imdb_id', headers={'User-Agent': 'Mozilla/5.0'})
         response = json.loads(urllib2.urlopen(request, timeout=3).read())
         tmdbId = response["movie_results"][0]["id"]
     return tmdbId
@@ -50,7 +50,7 @@ def getTMDBbyName(dbType, title, year):
 def api(func, lstType, rating, videoType, tmdbId, kodiId, imdbId):
     url = 'https://www.starmovies.org/WebService.asmx/kodiMark?func='+ func + '&lstType=' + lstType +'&videoType=' + videoType + '&tmdbId=' + str(tmdbId) + '&imdbId='+imdbId+'&tvdbId=0&kodiId='+str(kodiId)+'&rating=' + str(rating) + '&usr='+USR+'&pwd='+PWD
     context = ssl._create_unverified_context()
-    request = urllib2.Request(url=url)
+    request = urllib2.Request(url=url, headers={'User-Agent': 'Mozilla/5.0'})
     response = urllib2.urlopen(request, context=context, timeout=3).read()
     xbmc.executebuiltin('Notification(' + lang(30010) + ',' + response + ')')
     
@@ -59,7 +59,7 @@ def prompt(dbid, dbType, tmdbId, title, imdbId):
     else: videoType="M"
     url="https://www.starmovies.org/Webservice.asmx/getStates?videoType="+videoType+"&tmdbId="+str(tmdbId)+"&imdbId="+imdbId+"&usr="+USR+"&pwd="+PWD
     context = ssl._create_unverified_context()
-    request = urllib2.Request(url)
+    request = urllib2.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
     response = json.loads(urllib2.urlopen(request, context=context, timeout=3).read())
     if str(response["watchlist"])=='None':
         pList = [lang(30011)]

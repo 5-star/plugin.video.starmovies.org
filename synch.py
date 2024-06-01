@@ -23,7 +23,7 @@ addon = xbmcaddon.Addon("plugin.video.starmovies.org")
 def getRequest2(url):
     try:
         context = ssl._create_unverified_context()
-        request = urllib2.Request(url)
+        request = urllib2.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
         response = urllib2.urlopen(request, context=context)
         return response
     except:
@@ -31,7 +31,7 @@ def getRequest2(url):
 
 def getRequest3(url):
     try:
-        req = urllib.request.Request(url)
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
         with urllib.request.urlopen(req) as response:
             return response
     except:
@@ -92,7 +92,7 @@ def synchCollection(videoType):
     try:
         if python=="3":
             data = urllib.parse.urlencode(query_args).encode("utf-8")
-            req = urllib.request.Request(url)
+            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
             response=urllib.request.urlopen(req, data=data)
             xbmc.log(str(response.read()), 3)
             ####xbmc.executebuiltin('Notification(Synch completed,'+response.read()+')')
