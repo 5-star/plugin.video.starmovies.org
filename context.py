@@ -1,129 +1,95 @@
 # -*- coding: utf-8 -*-
-import os
-import sys
-import json
+"""Context menu "Rate at StarMovies": watchlist, favourites, watched and rating."""
 import xbmc
 import xbmcgui
-import xbmcaddon
-import xbmcvfs
-import urllib
-import urllib2
-import ssl
 
-addon = xbmcaddon.Addon()
-lang = addon.getLocalizedString
-USR=addon.getSetting('usr')
-PWD=addon.getSetting('pwd')
+from resources.lib.starapi import ApiError, call, call_json, get_addon, has_credentials, log, strip_xml, tmdb
 
-baseURL = 'https://api.themoviedb.org/3/'
-basePARM = '?api_key=fb77526161109488c45abd0f75960a0f'
-HEADERS = {'Accept': 'application/json','Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0'}
 
-def getTMDBbyId(dbtype, IMDBNumber):
-    tmdbId = ''
-    if dbtype=='tv':
-        request = urllib2.Request(baseURL + 'find/' + IMDBNumber + basePARM + '&external_source=tvdb_id', headers={'User-Agent': 'Mozilla/5.0'})
-        response = json.loads(urllib2.urlopen(request, timeout=3).read())
-        tmdbId = response["tv_results"][0]["id"]
-    else:
-        request = urllib2.Request(baseURL + 'find/' + IMDBNumber + basePARM + '&external_source=imdb_id', headers={'User-Agent': 'Mozilla/5.0'})
-        response = json.loads(urllib2.urlopen(request, timeout=3).read())
-        tmdbId = response["movie_results"][0]["id"]
-    return tmdbId
+def info(label):
+    return xbmc.getInfoLabel('ListItem.%s' % label)
 
-def getTMDBbyName(dbType, title, year):
-    data = {}
-    tmdbId = ''
-    if dbType=="tvshow": dbType="tv"
-    if dbType!='tv':
-        url = baseURL + 'search/' + dbType + basePARM + "&query=" + title.replace(" ","%20") + "&year=" + year
-        request = urllib2.Request(url=url, data=json.dumps(data), headers=HEADERS)
-        response = json.loads(urllib2.urlopen(request, timeout=3).read())
-        if response["total_results"]!=0: tmdbId = response["results"][0]["id"]
-    if tmdbId == '':
-        url = baseURL + 'search/' + dbType + basePARM + "&query=" + title.replace(" ","%20")
-        request = urllib2.Request(url=url, data=json.dumps(data), headers=HEADERS)
-        response = json.loads(urllib2.urlopen(request, timeout=3).read())
-        if response["total_results"]!=0: tmdbId = response["results"][0]["id"]
-    return tmdbId
 
-def api(func, lstType, rating, videoType, tmdbId, kodiId, imdbId):
-    url = 'https://www.starmovies.org/WebService.asmx/kodiMark?func='+ func + '&lstType=' + lstType +'&videoType=' + videoType + '&tmdbId=' + str(tmdbId) + '&imdbId='+imdbId+'&tvdbId=0&kodiId='+str(kodiId)+'&rating=' + str(rating) + '&usr='+USR+'&pwd='+PWD
-    context = ssl._create_unverified_context()
-    request = urllib2.Request(url=url, headers={'User-Agent': 'Mozilla/5.0'})
-    response = urllib2.urlopen(request, context=context, timeout=3).read()
-    xbmc.executebuiltin('Notification(' + lang(30010) + ',' + response + ')')
-    
-def prompt(dbid, dbType, tmdbId, title, imdbId):
-    if dbType=="tvshow": videoType="S"
-    else: videoType="M"
-    url="https://www.starmovies.org/Webservice.asmx/getStates?videoType="+videoType+"&tmdbId="+str(tmdbId)+"&imdbId="+imdbId+"&usr="+USR+"&pwd="+PWD
-    context = ssl._create_unverified_context()
-    request = urllib2.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-    response = json.loads(urllib2.urlopen(request, context=context, timeout=3).read())
-    if str(response["watchlist"])=='None':
-        pList = [lang(30011)]
-        func = "Mark"
-    else:
-        pList = [lang(30012)]
-        func = "unMark"
-    if str(response["favorites"])=='None':
-        pList.append(lang(30013))
-        func = "Mark"
-    else:
-        pList.append(lang(30014))
-        func = "unMark"
-    if str(response["watched"])=='None':
-        pList.append(lang(30022))
-        func = "Mark"
-    else:
-        pList.append(lang(30023))
-        func = "unMark"
-    if str(response["rated"])!='None': pList.append(lang(30015))
-    for i in reversed(range(1, 11)):
-        pList.append(str(i))
-    sel = xbmcgui.Dialog().select(lang(30010)+" - "+title, pList)
-    # Handle Selection
-    if sel == -1: return
-    elif sel == 0:
-        api(func, "watchlist", 0, videoType, tmdbId, dbid, imdbId)
-    elif sel == 1:
-        api(func, "favorites", 0, videoType, tmdbId, dbid, imdbId)
-    elif sel == 2:
-        api(func, "watched", 0, videoType, tmdbId, dbid, imdbId)
-    else:
-        if lang(30015)==pList[sel]:
-            rating = 0
-        else:
-            rating = int(pList[sel])
-        if rating==0: func="unMark"
-        else: func="Mark"
-        api(func, "rated", rating, videoType, tmdbId, dbid, imdbId)
+def find_tmdb_id(db_type, title, year):
+    """TMDB id of the focused item, from its unique ids or a search."""
+    tmdb_id = info('UniqueID(tmdb)') or info('Top250')  # Top250: legacy, set by old addons
+    if tmdb_id:
+        return tmdb_id
+    tv = db_type == 'tvshow'
+    lookups = [('imdb_id', info('UniqueID(imdb)') or (info('IMDBNumber') if not tv else ''))]
+    if tv:
+        lookups.append(('tvdb_id', info('UniqueID(tvdb)') or info('IMDBNumber')))
+    for source, external_id in lookups:
+        if not external_id:
+            continue
+        found = tmdb('find/%s' % external_id, external_source=source)
+        results = found.get('tv_results' if tv else 'movie_results') or []
+        if results:
+            return results[0]['id']
+    searches = [{'year': year}, {}] if year and not tv else [{}]
+    for params in searches:
+        found = tmdb('search/%s' % ('tv' if tv else 'movie'), query=title, **params)
+        if found.get('results'):
+            return found['results'][0]['id']
+    return ''
 
-# Prepares and shows the selection list
+
 def main():
-    dbid=xbmc.getInfoLabel('ListItem.DBID')
-    dbType = xbmc.getInfoLabel('ListItem.DBTYPE')
-    if dbType!="tvshow": IMDBNumber = xbmc.getInfoLabel('ListItem.IMDBNumber')
-    else: IMDBNumber = ""
-    tit = xbmc.getInfoLabel('ListItem.Title')
-    if (tit==""): tit = xbmc.getInfoLabel('ListItem.Label')
+    addon = get_addon()
+    lang = addon.getLocalizedString
+    name = lang(30010)
+    if not has_credentials():
+        xbmcgui.Dialog().notification(name, lang(30016), xbmcgui.NOTIFICATION_WARNING, 4000)
+        addon.openSettings()
+        return
 
-    tmdbId = xbmc.getInfoLabel('ListItem.Top250');
-    if str(tmdbId) == '':
-        if str(IMDBNumber) == '':
-            tmdbId = getTMDBbyName(dbType, tit, xbmc.getInfoLabel('ListItem.Year'))
-        else:
-            tmdbId = getTMDBbyId(dbType, IMDBNumber)
+    db_type = info('DBTYPE') or ('tvshow' if xbmc.getInfoLabel('Container.Content') == 'tvshows' else 'movie')
+    video_type = 'S' if db_type == 'tvshow' else 'M'
+    title = info('Title') or info('Label')
+    kodi_id = info('DBID') or '0'
+    imdb_id = info('UniqueID(imdb)') or (info('IMDBNumber') if video_type == 'M' else '')
 
-    if str(tmdbId) == '':
-        xbmc.executebuiltin('Notification(' + lang(30010) + ',' + lang(30017) + ')') # Title not found
-    else:
-        prompt(dbid, dbType, tmdbId, tit.decode("utf-8"), IMDBNumber)
+    try:
+        tmdb_id = find_tmdb_id(db_type, title, info('Year'))
+    except Exception as exc:
+        log('TMDB lookup failed: %s' % exc, xbmc.LOGWARNING)
+        tmdb_id = ''
+    if not tmdb_id:
+        xbmcgui.Dialog().notification(name, lang(30017), xbmcgui.NOTIFICATION_WARNING, 4000)
+        return
+
+    try:
+        states = call_json('getStates', ('videoType', video_type), ('tmdbId', tmdb_id), ('imdbId', imdb_id))
+    except ApiError as exc:
+        xbmcgui.Dialog().notification(name, '%s (%s)' % (lang(30034), exc), xbmcgui.NOTIFICATION_ERROR, 5000)
+        return
+
+    def marked(key):
+        return states.get(key) not in (None, '', 'None')
+
+    # (label, func, list type, rating)
+    options = [
+        (lang(30012) if marked('watchlist') else lang(30011), 'unMark' if marked('watchlist') else 'Mark', 'watchlist', 0),
+        (lang(30014) if marked('favorites') else lang(30013), 'unMark' if marked('favorites') else 'Mark', 'favorites', 0),
+        (lang(30023) if marked('watched') else lang(30022), 'unMark' if marked('watched') else 'Mark', 'watched', 0),
+    ]
+    if marked('rated'):
+        options.append((lang(30015), 'unMark', 'rated', 0))
+    options += [('★ %d' % rating, 'Mark', 'rated', rating) for rating in range(10, 0, -1)]
+
+    choice = xbmcgui.Dialog().select('%s - %s' % (name, title), [o[0] for o in options])
+    if choice < 0:
+        return
+    _, func, list_type, rating = options[choice]
+    try:
+        answer = call('kodiMark', ('func', func), ('lstType', list_type), ('rating', rating),
+                      ('videoType', video_type), ('tmdbId', tmdb_id), ('imdbId', imdb_id),
+                      ('tvdbId', 0), ('kodiId', kodi_id))
+    except ApiError as exc:
+        answer = '%s (%s)' % (lang(30034), exc)
+    answer = strip_xml(answer)
+    xbmcgui.Dialog().notification(name, answer[:120] or name, addon.getAddonInfo('icon'), 3000)
+
 
 if __name__ == '__main__':
-    if USR == '' or PWD == '' :
-        xbmc.executebuiltin('Notification(' + lang(30016) + ',)') # Set user and passsword
-        xbmcaddon.Addon().openSettings() 
-    else:
-        main()
+    main()
