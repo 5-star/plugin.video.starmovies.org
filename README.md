@@ -4,29 +4,48 @@ Your [www.starmovies.org](https://www.starmovies.org) lists inside Kodi.
 
 Requires **Kodi 20 (Nexus) or newer**.
 
+Setup
+-----
+1. Kodi: *Add-ons → Star Movies → Settings → Account → Connect with a code*.
+2. Open [www.starmovies.org/link](https://www.starmovies.org/link) on your phone or computer (signed in) and enter the code shown in Kodi.
+
+Prefer to type it? Create an **API key** in your account (it starts with `sm_`), paste it in *API key* and press **Test connection**.
+
+Upgrading from 7.x: the user/password login was replaced by the API key, enter the key once.
+
 Features
 --------
-- **Lists** – rated, watchlist, favourites and watched, for movies and TV shows.
-  Items with a saved link play directly.
-- **Rate at StarMovies** (context menu on movies and TV shows) – add/remove from the watchlist and
-  favourites, mark as watched/unwatched, rate from 1 to 10 or remove the rating.
-- **Register what is watched** – movies and episodes watched to at least 80% are added to your
-  private history, from the library or from any streaming addon.
-- **Synchronise** – the collection is sent after every library scan/clean; rated and watched
-  lists can be sent from the settings.
+- **Your lists** – every list of your account, with the number of items and whether it is public.
+- **Browse** – posters, year, director, watched status, 50 items per page ("Next page (2 of 50)").
+  - Titles **in your Kodi library** play directly (movies) or open the show (TV shows).
+  - Other titles open in **TMDb Helper** (when installed) to see details and play them with your players.
+  - **People** in a list show their movies and TV shows in your library.
+- **Rate** (1–10 or remove) and **mark watched / unwatched** from the lists (context menu) and from the
+  Kodi library (context menu *StarMovies* on movies, TV shows and episodes with an imdb id).
+- **Register what you watch** – movies and episodes watched to at least 80% are marked as watched,
+  from the library or from any addon that provides the imdb id.
+- **Synchronise** – send watched titles and ratings from the Kodi library to the site, or receive them from the site into the library.
 
 Settings
 --------
-**Account**
-- *User* / *Password* of your www.starmovies.org account
-- *Register movies and episodes watched in Kodi* (movies and TV episodes can be turned on separately)
+**Account** – *API key*, *Test connection*.
 
-**Synchronise**
-- *Synchronise the collection after library updates*
-- Buttons to send now: movies/TV collection, rated movies/TV, watched movies/TV
+**Update StarMovies** – movies, TV shows, notification (what you watch or mark as watched in Kodi updates the site).
 
-Upgrading from Last Played 6.x: the StarMovies account and the "keep history" option that used to be
-in Last Played are imported automatically the first time Star Movies 7 starts.
+
+Synchronise
+-----------
+Settings, categories *Send to StarMovies* and *Receive from StarMovies*. Each button asks first, and the *Show the list...*
+buttons show the titles that would change without changing anything.
+- Kodi library to StarMovies: watched titles, ratings.
+- StarMovies to Kodi library: watched titles (with their date), ratings (differing ratings are replaced; nothing is marked as unwatched).
+The lists read from the site (50 per page) are kept for 10 minutes, so comparing and then sending or receiving reads them once.
+
+API
+---
+The addon uses the StarMovies Kodi API with `Authorization: Bearer <key>`:
+`GET /api/kodi/me`, `GET /api/kodi/lists`, `GET /api/kodi/lists/{id}?pageNum=N`,
+`POST /api/kodi/rating {imdbId, rating}`, `POST /api/kodi/watched {imdbId, watched, date?}`.
 
 Installation
 ------------
@@ -45,6 +64,10 @@ Installation
 
 Release history
 ---------------
+7.1.0 - New StarMovies API: connect with a code (www.starmovies.org/link) or API key, menu from the site (Watched,
+        Rated, Following, your lists) with pages, library playback, TMDb Helper for the rest, rate / watched from
+        lists and library, automatic updates of what you watch, two-way synchronise with a preview.
+        Collection sync and watchlist/favourites marking removed (not in the new API)<br />
 7.0.0 - Rewritten for Kodi 20+: watched registration (moved from Last Played), working background
         sync, context menu fixed, new settings, Portuguese translations<br />
 6.2.0 - Set user agent<br />

@@ -1,0 +1,342 @@
+# -*- coding: utf-8 -*-
+"""Star Movies plugin: browse your www.starmovies.org lists inside Kodi."""
+import os
+import sys
+from urllib.parse import parse_qsl, urlencode
+
+import xbmc
+import xbmcgui
+import xbmcplugin
+import xbmcvfs
+
+from . import actions
+from .starapi import (ADDON_ID, ApiError, account_name, following_people, get_addon, has_key, jsonrpc, library_index, list_page,
+                      library_menu, me, to_int, valid_imdb)
+
+
+def build_url(**query):
+    return 'plugin://%s/?%s' % (ADDON_ID, urlencode(query))
+
+
+class Plugin(object):
+
+    def __init__(self, argv):
+        self.handle = to_int(argv[1], -1)
+        self.params = dict(parse_qsl(argv[2].lstrip('?'))) if len(argv) > 2 else {}
+        self.addon = get_addon()
+        self.lang = self.addon.getLocalizedString
+        self.media = os.path.join(xbmcvfs.translatePath(self.addon.getAddonInfo('path')), 'resources', 'media')
+        self.fanart = self.addon.getAddonInfo('fanart')
+
+    @staticmethod
+    def set_menu(item, entries):
+        """Context menu of the addon's items: every option is prefixed with StarMovies."""
+        item.addContextMenuItems([('StarMovies: %s' % label, action) for label, action in entries])
+
+    def icon(self, name):
+        return os.path.join(self.media, name)
+
+    # -- routing --------------------------------------------------------------
+    def run(self):
+        action = self.params.get('action') or ('list' if self.params.get('menu') is None and 'id' in self.params else 'root')
+        handler = getattr(self, 'do_' + action, None) or self.do_root
+        handler()
+
+    def finish(self, items, content='files', category=None, sort=False, succeeded=True):
+        if category:
+            xbmcplugin.setPluginCategory(self.handle, category)
+        xbmcplugin.setContent(self.handle, content)
+        xbmcplugin.addDirectoryItems(self.handle, items, len(items))
+        if sort:
+            for method in (xbmcplugin.SORT_METHOD_UNSORTED, xbmcplugin.SORT_METHOD_LABEL_IGNORE_THE,
+                           xbmcplugin.SORT_METHOD_VIDEO_YEAR):
+                xbmcplugin.addSortMethod(self.handle, method)
+        xbmcplugin.endOfDirectory(self.handle, succeeded=succeeded, cacheToDisc=False)
+
+    def message_item(self, label, plot, url, icon='DefaultIconInfo.png', folder=False):
+        item = xbmcgui.ListItem(label, offscreen=True)
+        item.setArt({'icon': icon, 'thumb': icon, 'fanart': self.fanart})
+        item.getVideoInfoTag().setPlot(plot)
+        item.setProperty('IsPlayable', 'false')
+        return url, item, folder
+
+    def error_items(self, exc):
+        if exc.unauthorized:
+            return [self.message_item('[B]%s[/B]' % self.lang(30060), '%s[CR][CR]%s' % (exc, self.lang(30061)),
+                                      build_url(action='settings'), 'DefaultIconError.png')]
+        return [self.message_item('[B]%s[/B]' % self.lang(30062), '%s[CR][CR]%s' % (exc, self.lang(30064)),
+                                  build_url(action='refresh'), 'DefaultIconError.png')]
+
+    # -- screens --------------------------------------------------------------
+    def do_root(self):
+        name = self.addon.getAddonInfo('name')
+        if not has_key():
+            item = self.message_item('[B]%s[/B]' % self.lang(30063), self.lang(30065), build_url(action='settings'),
+                                     self.addon.getAddonInfo('icon'))
+            self.finish([item], category=name)
+            return
+        try:
+            groups = library_menu()
+        except ApiError as exc:
+            self.finish(self.error_items(exc), category=name)
+            return
+        smart = {'watched': (30121, 30126), 'rated': (30122, 30127), 'following': (30129, 30136)}
+        items = []
+        for group, heading in (('activity', 30138), ('library', 30139), ('lists', 30140)):
+            entries = groups.get(group) or []
+            if not entries:
+                continue
+            head = xbmcgui.ListItem('[COLOR gray]- %s -[/COLOR]' % self.lang(heading).upper(), offscreen=True)
+            head.setArt({'icon': self.icon('blank.png'), 'thumb': self.icon('blank.png'), 'fanart': self.fanart})
+            head.setProperty('IsPlayable', 'false')
+            items.append((build_url(action='noop'), head, False))
+            for entry in entries:
+                items.append(self.menu_item(entry, smart))
+        if not items:
+            items = [self.message_item(self.lang(30085), self.lang(30086), build_url(action='refresh'))]
+        self.finish(items, category=name)
+
+    def menu_item(self, entry, smart):
+        key = entry['key']
+        label2 = self.lang(30137) % entry['count'] if key == 'following' else self.lang(30080) % entry['count']
+        item = xbmcgui.ListItem('%s  [COLOR gray](%d)[/COLOR]' % (entry['name'], entry['count']), label2=label2, offscreen=True)
+        icon = self.icon({'watched': 'watched', 'rated': 'rated', 'following': 'following', 'movies': 'film',
+                          'shows': 'shows'}.get(key, 'lists') + '.png')
+        item.setArt({'icon': icon, 'thumb': icon, 'fanart': self.fanart})
+        self.set_menu(item, [(self.lang(30084), 'Addon.OpenSettings(%s)' % ADDON_ID)])
+        if key == 'following':
+            target = build_url(action='people', name=entry['name'])
+        elif key in smart:
+            target = build_url(action='list', id=key, name=entry['name'], count=entry['count'])
+        else:
+            target = build_url(action='list', id=entry['id'], name=entry['name'], count=entry['count'])
+        return target, item, True
+
+    def do_list(self):
+        list_id = self.params.get('id')
+        name = self.params.get('name', '')
+        page = max(1, to_int(self.params.get('page'), 1))
+        count = to_int(self.params.get('count'))
+        pages = (count + 49) // 50 if count else 0
+        try:
+            entries, more = list_page(list_id, page)
+        except ApiError as exc:
+            self.finish(self.error_items(exc), category=name)
+            return
+        index = library_index() if any(e['kind'] == 'title' for e in entries) else {}
+        items = [self.person_item(e) if e['kind'] == 'person' else self.title_item(e, index) for e in entries]
+        if more:
+            label = self.lang(30097) % (page + 1, pages) if pages > page else self.lang(30087) % (page + 1)
+            item = xbmcgui.ListItem('[B]%s[/B]' % label, offscreen=True)
+            item.setArt({'icon': 'DefaultFolderBack.png', 'thumb': 'DefaultFolderBack.png', 'fanart': self.fanart})
+            item.setProperty('SpecialSort', 'bottom')
+            items.append((build_url(action='list', id=list_id, name=name, count=count, page=page + 1), item, True))
+        types = set(e['type'] for e in entries if e['kind'] == 'title')
+        has_people = any(e['kind'] == 'person' for e in entries)
+        if has_people and not types:
+            content = 'actors'
+        elif types == {'movie'} and not has_people:
+            content = 'movies'
+        elif types == {'series'} and not has_people:
+            content = 'tvshows'
+        else:
+            content = 'videos'
+        if not entries:
+            items = [self.message_item(self.lang(30088), '', build_url(action='refresh'))]
+        category = name if page == 1 else '%s (%d/%s)' % (name, page, pages or '?')
+        self.finish(items, content=content, category=category, sort=True)
+
+    def title_item(self, entry, index):
+        imdb = valid_imdb(entry['id'])
+        series = entry['type'] == 'series'
+        label = entry['title']
+        if entry['date']:  # "watched" list
+            label += '  [COLOR gray](%s)[/COLOR]' % entry['date']
+        elif entry['rating']:  # "rated" list
+            label += '  [COLOR gold]★ %d[/COLOR]' % entry['rating']
+        elif entry['release']:  # "following" lists
+            label += '  [COLOR gray](%s)[/COLOR]' % entry['release']
+        extra = entry['date'] or ('★ %d' % entry['rating'] if entry['rating'] else entry['release'])
+        item = xbmcgui.ListItem(label, label2=extra or entry['subtitle'], offscreen=True)
+        tag = item.getVideoInfoTag()
+        tag.setMediaType('tvshow' if series else 'movie')
+        tag.setTitle(label)
+        if entry['year']:
+            tag.setYear(entry['year'])
+        if imdb:
+            tag.setIMDBNumber(imdb)
+            tag.setUniqueIDs({'imdb': imdb}, 'imdb')
+        if entry['watched'] or entry['date']:
+            tag.setPlaycount(1)
+            entry['watched'] = True
+        if entry['rating']:
+            tag.setUserRating(entry['rating'])
+        plot = []
+        if entry['subtitle']:
+            plot.append(entry['subtitle'])
+        if entry['new']:
+            plot.insert(0, '[B]%s[/B]' % self.lang(30133))
+        if entry['who']:
+            who = self.lang(30131) % ', '.join(entry['who'])
+            plot.append(who + (' ' + self.lang(30132) % entry['more'] if entry['more'] else ''))
+        if entry['release'] and not entry['date']:
+            plot.append(self.lang(30134) % entry['release'])
+        if entry['date']:
+            plot.append(self.lang(30123) % entry['date'])
+        if entry['rating']:
+            plot.append(self.lang(30124) % entry['rating'])
+        if entry['avg'] not in (None, ''):
+            plot.append(self.lang(30125) % entry['avg'])
+        if entry['watched'] or not entry['rating']:
+            plot.append(self.lang(30089) if entry['watched'] else self.lang(30090))
+        art = {'icon': 'DefaultTVShows.png' if series else 'DefaultMovies.png', 'fanart': self.fanart}
+        if entry['poster']:
+            art.update({'poster': entry['poster'], 'thumb': entry['poster']})
+        item.setArt(art)
+
+        local = index.get(imdb) if imdb else None
+        menu = []
+        if imdb:
+            menu.append((self.lang(30071), 'RunPlugin(%s)' % build_url(action='rate', imdb=imdb, title=entry['title'])))
+
+        if local:
+            kind, dbid, path = local
+            tag.setDbId(dbid)
+            plot.append('[B]%s[/B]' % self.lang(30091))
+            if kind == 'movie' and path:
+                url, folder = path, False
+                item.setProperty('IsPlayable', 'true')
+            else:
+                url, folder = 'videodb://tvshows/titles/%d/' % dbid, True
+        else:
+            url, folder = build_url(action='title', imdb=imdb, title=entry['title'], type=entry['type'],
+                                    watched=int(entry['watched'])), False
+            item.setProperty('IsPlayable', 'false')
+            if imdb and actions.tmdb_helper_installed():
+                menu.insert(0, (self.lang(30076), 'ActivateWindow(Videos,"%s",return)'
+                                % actions.tmdb_helper_details(imdb, entry['type'])))
+                plot.append(self.lang(30092))
+        self.set_menu(item, menu)
+        tag.setPlot('[CR]'.join(plot))
+        return url, item, folder
+
+    def person_item(self, entry):
+        """No video info tag here: the skin would draw the "unwatched" circle on every person."""
+        label2 = ' · '.join(x for x in (entry['subtitle'], self.lang(30098) % entry['year'] if entry['year'] else '') if x)
+        item = xbmcgui.ListItem(entry['title'], label2=label2, offscreen=True)
+        icon = entry['poster'] or 'DefaultActor.png'
+        item.setArt({'icon': icon, 'thumb': icon, 'poster': icon, 'fanart': self.fanart})
+        if actions.tmdb_helper_installed():
+            search = 'plugin://%s/?%s' % (actions.TMDB_HELPER, urlencode({'info': 'search', 'tmdb_type': 'person',
+                                                                          'query': entry['title']}))
+            self.set_menu(item, [(self.lang(30099), 'ActivateWindow(Videos,"%s",return)' % search)])
+        return build_url(action='person', name=entry['title']), item, True
+
+    def do_people(self):
+        name = self.params.get('name') or self.lang(30129)
+        try:
+            people = following_people()
+        except ApiError as exc:
+            self.finish(self.error_items(exc), category=name)
+            return
+        item = xbmcgui.ListItem('[B]%s[/B]' % self.lang(30130), offscreen=True)
+        item.setArt({'icon': self.icon('movies.png'), 'thumb': self.icon('movies.png'), 'fanart': self.fanart})
+        news = xbmcgui.ListItem('[B]%s[/B]' % self.lang(30128), offscreen=True)
+        news.setArt({'icon': self.icon('watched.png'), 'thumb': self.icon('watched.png'), 'fanart': self.fanart})
+        items = [(build_url(action='list', id='news', name=self.lang(30128)), news, True),
+                 (build_url(action='list', id='following', name=name), item, True)]
+        items += [self.person_item(p) for p in people]
+        self.finish(items, content='videos', category=name)
+
+    def do_person(self):
+        name = self.params.get('name', '')
+        actor = {'actor': name}
+        movies = (jsonrpc('VideoLibrary.GetMovies', {'filter': actor, 'properties': ['title', 'year', 'art', 'file', 'playcount']}) or {}).get('movies', [])
+        shows = (jsonrpc('VideoLibrary.GetTVShows', {'filter': actor, 'properties': ['title', 'year', 'art', 'playcount']}) or {}).get('tvshows', [])
+        items = []
+        for movie in movies:
+            item = xbmcgui.ListItem(movie['title'], offscreen=True)
+            tag = item.getVideoInfoTag()
+            tag.setMediaType('movie')
+            tag.setTitle(movie['title'])
+            tag.setYear(to_int(movie.get('year')))
+            tag.setDbId(movie['movieid'])
+            tag.setPlaycount(to_int(movie.get('playcount')))
+            item.setArt(movie.get('art') or {})
+            item.setProperty('IsPlayable', 'true')
+            items.append((movie.get('file', ''), item, False))
+        for show in shows:
+            item = xbmcgui.ListItem(show['title'], offscreen=True)
+            tag = item.getVideoInfoTag()
+            tag.setMediaType('tvshow')
+            tag.setTitle(show['title'])
+            tag.setYear(to_int(show.get('year')))
+            tag.setDbId(show['tvshowid'])
+            item.setArt(show.get('art') or {})
+            items.append(('videodb://tvshows/titles/%d/' % show['tvshowid'], item, True))
+        if not items:
+            items = [self.message_item(self.lang(30094) % name, '', build_url(action='noop'))]
+        self.finish(items, content='movies' if movies and not shows else 'videos', category=name, sort=True)
+
+    # -- actions --------------------------------------------------------------
+    def do_title(self):
+        imdb = valid_imdb(self.params.get('imdb'))
+        if not imdb:
+            actions.notify(self.lang(30095), error=True)
+            return
+        if actions.title_menu(imdb, self.params.get('title', ''), self.params.get('type', 'movie'),
+                              self.params.get('watched') == '1'):
+            xbmc.executebuiltin('Container.Refresh')
+
+    def do_rate(self):
+        imdb = valid_imdb(self.params.get('imdb'))
+        if imdb and actions.rate_dialog(imdb, self.params.get('title', '')):
+            xbmc.executebuiltin('Container.Refresh')
+
+    def do_watched(self):
+        imdb = valid_imdb(self.params.get('imdb'))
+        if imdb and actions.watched_action(imdb, self.params.get('value') == '1'):
+            xbmc.executebuiltin('Container.Refresh')
+
+    def do_settings(self):
+        self.addon.openSettings()
+        xbmc.executebuiltin('Container.Refresh')
+
+    def do_refresh(self):
+        xbmc.executebuiltin('Container.Refresh')
+
+    def do_pair(self):
+        """Settings button: connect with a code approved at the site, no key to type."""
+        from .pairing import run_pair
+        run_pair()
+
+    def do_test(self):
+        """Settings button: validates the key."""
+        try:
+            data = me()
+        except ApiError as exc:
+            actions.report_error(exc) if not exc.unauthorized else \
+                xbmcgui.Dialog().ok(self.addon.getAddonInfo('name'), '%s[CR][I]%s[/I]' % (self.lang(30060), exc))
+            return
+        user = account_name(data)
+        xbmcgui.Dialog().ok(self.addon.getAddonInfo('name'),
+                            self.lang(30096) + ('[CR][B]%s[/B]' % user if user else ''))
+
+    def do_sync(self):
+        from .sync import run_sync
+        run_sync(self.params.get('what', 'watched'))
+
+    def do_compare(self):
+        from .sync import run_compare
+        run_compare(self.params.get('direction', 'send'), self.params.get('what', 'watched'))
+
+    def do_receive(self):
+        from .sync import run_receive
+        run_receive(self.params.get('what', 'watched'))
+
+    def do_noop(self):
+        pass
+
+
+def run(argv=None):
+    Plugin(argv or sys.argv).run()

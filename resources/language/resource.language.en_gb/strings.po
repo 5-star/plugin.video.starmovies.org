@@ -12,91 +12,31 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgctxt "#30002"
-msgid "User"
+msgid "API key"
 msgstr ""
 
 msgctxt "#30003"
-msgid "Password"
+msgid "Create an API key in your account at www.starmovies.org and paste it here (it starts with sm_)."
 msgstr ""
 
 msgctxt "#30004"
-msgid "Rated movies"
+msgid "Test connection"
 msgstr ""
 
 msgctxt "#30005"
-msgid "Rated TV shows"
+msgid "Server address"
 msgstr ""
 
 msgctxt "#30006"
-msgid "Movies watchlist"
+msgid "Only change this for testing. Default: https://www.starmovies.org"
 msgstr ""
 
 msgctxt "#30007"
-msgid "TV shows watchlist"
+msgid "Only titles with an imdb id (in the library or provided by the addon) are updated."
 msgstr ""
 
 msgctxt "#30008"
-msgid "Favourite movies"
-msgstr ""
-
-msgctxt "#30009"
-msgid "Favourite TV shows"
-msgstr ""
-
-msgctxt "#30010"
-msgid "Rate at StarMovies"
-msgstr ""
-
-msgctxt "#30011"
-msgid "Add to watchlist"
-msgstr ""
-
-msgctxt "#30012"
-msgid "Remove from watchlist"
-msgstr ""
-
-msgctxt "#30013"
-msgid "Add to favourites"
-msgstr ""
-
-msgctxt "#30014"
-msgid "Remove from favourites"
-msgstr ""
-
-msgctxt "#30015"
-msgid "Remove rating"
-msgstr ""
-
-msgctxt "#30016"
-msgid "Set your StarMovies user and password"
-msgstr ""
-
-msgctxt "#30017"
-msgid "Title not found at TMDB"
-msgstr ""
-
-msgctxt "#30018"
-msgid "Watched movies"
-msgstr ""
-
-msgctxt "#30019"
-msgid "Watched TV shows"
-msgstr ""
-
-msgctxt "#30020"
-msgid "Movies collection"
-msgstr ""
-
-msgctxt "#30021"
-msgid "TV shows collection"
-msgstr ""
-
-msgctxt "#30022"
-msgid "Mark as watched"
-msgstr ""
-
-msgctxt "#30023"
-msgid "Mark as unwatched"
+msgid "Show a notification"
 msgstr ""
 
 msgctxt "#30024"
@@ -104,15 +44,11 @@ msgid "Account"
 msgstr ""
 
 msgctxt "#30025"
-msgid "Register what is watched"
-msgstr ""
-
-msgctxt "#30026"
-msgid "Register movies and episodes watched in Kodi"
+msgid "Update StarMovies"
 msgstr ""
 
 msgctxt "#30027"
-msgid "Movies and episodes watched to at least 80% are added to your private history at www.starmovies.org, from the library or from any streaming addon."
+msgid "What you watch or mark as watched / unwatched in Kodi is updated at www.starmovies.org (movies, and TV shows once all episodes are watched). Works with the library and with any addon that provides the imdb id."
 msgstr ""
 
 msgctxt "#30028"
@@ -120,49 +56,389 @@ msgid "Movies"
 msgstr ""
 
 msgctxt "#30029"
-msgid "TV episodes"
+msgid "TV shows"
 msgstr ""
 
 msgctxt "#30030"
-msgid "Synchronise"
+msgid "Send to StarMovies"
 msgstr ""
 
-msgctxt "#30031"
-msgid "Collection"
+msgctxt "#30060"
+msgid "The API key was not accepted"
 msgstr ""
 
-msgctxt "#30032"
-msgid "Lists"
+msgctxt "#30061"
+msgid "Check the key in the addon settings."
 msgstr ""
 
-msgctxt "#30033"
-msgid "There is no link to play this item"
-msgstr ""
-
-msgctxt "#30034"
+msgctxt "#30062"
 msgid "Could not contact StarMovies"
 msgstr ""
 
-msgctxt "#30035"
-msgid "Synchronising"
+msgctxt "#30063"
+msgid "Set your StarMovies API key"
 msgstr ""
 
-msgctxt "#30036"
-msgid "Synchronisation completed"
+msgctxt "#30064"
+msgid "Select to try again."
 msgstr ""
 
-msgctxt "#30037"
+msgctxt "#30065"
+msgid "Create an API key in your account at www.starmovies.org and enter it in the settings to see your lists here."
+msgstr ""
+
+msgctxt "#30070"
+msgid "Remove rating"
+msgstr ""
+
+msgctxt "#30071"
+msgid "Rate"
+msgstr ""
+
+msgctxt "#30072"
+msgid "Rated %d"
+msgstr ""
+
+msgctxt "#30073"
+msgid "Rating removed"
+msgstr ""
+
+msgctxt "#30074"
+msgid "Marked as watched"
+msgstr ""
+
+msgctxt "#30075"
+msgid "Marked as unwatched"
+msgstr ""
+
+msgctxt "#30076"
+msgid "Details (TMDb Helper)"
+msgstr ""
+
+msgctxt "#30077"
+msgid "Mark as watched"
+msgstr ""
+
+msgctxt "#30078"
+msgid "Mark as unwatched"
+msgstr ""
+
+msgctxt "#30080"
+msgid "%d items"
+msgstr ""
+
+msgctxt "#30081"
+msgid "Public"
+msgstr ""
+
+msgctxt "#30082"
+msgid "Private"
+msgstr ""
+
+msgctxt "#30083"
+msgid "Refresh"
+msgstr ""
+
+msgctxt "#30084"
+msgid "Settings"
+msgstr ""
+
+msgctxt "#30085"
+msgid "No lists yet"
+msgstr ""
+
+msgctxt "#30086"
+msgid "Create lists at www.starmovies.org and they will show up here."
+msgstr ""
+
+msgctxt "#30087"
+msgid "Next page (%d)"
+msgstr ""
+
+msgctxt "#30088"
+msgid "This list is empty"
+msgstr ""
+
+msgctxt "#30089"
+msgid "Watched"
+msgstr ""
+
+msgctxt "#30090"
+msgid "Not watched"
+msgstr ""
+
+msgctxt "#30091"
+msgid "In your Kodi library"
+msgstr ""
+
+msgctxt "#30092"
+msgid "Select for details, rating and watched status."
+msgstr ""
+
+msgctxt "#30093"
+msgid "Select to see the movies and TV shows with this person in your Kodi library."
+msgstr ""
+
+msgctxt "#30094"
+msgid "Nothing with %s in your Kodi library"
+msgstr ""
+
+msgctxt "#30095"
+msgid "This item has no imdb id"
+msgstr ""
+
+msgctxt "#30096"
+msgid "Connected to StarMovies"
+msgstr ""
+
+msgctxt "#30097"
+msgid "Next page (%d of %d)"
+msgstr ""
+
+msgctxt "#30098"
+msgid "Born %d"
+msgstr ""
+
+msgctxt "#30099"
+msgid "Search (TMDb Helper)"
+msgstr ""
+
+msgctxt "#30100"
+msgid "Watched: %s"
+msgstr ""
+
+msgctxt "#30110"
+msgid "Send watched titles to StarMovies"
+msgstr ""
+
+msgctxt "#30111"
+msgid "Send ratings to StarMovies"
+msgstr ""
+
+msgctxt "#30112"
+msgid "Nothing to send."
+msgstr ""
+
+msgctxt "#30113"
+msgid "Send %d titles to www.starmovies.org?"
+msgstr ""
+
+msgctxt "#30114"
 msgid "%d titles sent"
 msgstr ""
 
-msgctxt "#30038"
+msgctxt "#30115"
 msgid "%d failed"
 msgstr ""
 
-msgctxt "#30039"
-msgid "Synchronise the collection after library updates"
+msgctxt "#30116"
+msgid "Updates your watched titles at www.starmovies.org: movies and fully watched TV shows of the Kodi library, with the date they were last played."
 msgstr ""
 
-msgctxt "#30040"
-msgid "Every time Kodi finishes scanning or cleaning the video library, the movies and TV shows collection is sent to www.starmovies.org."
+msgctxt "#30117"
+msgid "Updates your ratings at www.starmovies.org with the ratings (1-10) you gave in the Kodi library."
+msgstr ""
+
+msgctxt "#30120"
+msgid "StarMovies: Rate"
+msgstr ""
+
+msgctxt "#30121"
+msgid "Watched"
+msgstr ""
+
+msgctxt "#30122"
+msgid "Rated"
+msgstr ""
+
+msgctxt "#30123"
+msgid "Watched on %s"
+msgstr ""
+
+msgctxt "#30124"
+msgid "Your rating: %d"
+msgstr ""
+
+msgctxt "#30125"
+msgid "Site average: %s"
+msgstr ""
+
+msgctxt "#30126"
+msgid "Your watched titles, most recent first"
+msgstr ""
+
+msgctxt "#30127"
+msgid "Titles you have rated"
+msgstr ""
+
+msgctxt "#30128"
+msgid "What's new"
+msgstr ""
+
+msgctxt "#30129"
+msgid "People I follow"
+msgstr ""
+
+msgctxt "#30130"
+msgid "All titles"
+msgstr ""
+
+msgctxt "#30131"
+msgid "With %s"
+msgstr ""
+
+msgctxt "#30132"
+msgid "and %d more followed"
+msgstr ""
+
+msgctxt "#30133"
+msgid "New"
+msgstr ""
+
+msgctxt "#30134"
+msgid "Release: %s"
+msgstr ""
+
+msgctxt "#30135"
+msgid "New titles from the people you follow"
+msgstr ""
+
+msgctxt "#30136"
+msgid "The people you follow and their titles"
+msgstr ""
+
+msgctxt "#30137"
+msgid "%d people"
+msgstr ""
+
+msgctxt "#30138"
+msgid "Activity"
+msgstr ""
+
+msgctxt "#30139"
+msgid "Library"
+msgstr ""
+
+msgctxt "#30140"
+msgid "My lists"
+msgstr ""
+
+msgctxt "#30141"
+msgid "Unwatched: %s"
+msgstr ""
+
+msgctxt "#30143"
+msgid "Receive watched titles from StarMovies"
+msgstr ""
+
+msgctxt "#30144"
+msgid "Receive ratings from StarMovies"
+msgstr ""
+
+msgctxt "#30146"
+msgid "Marks as watched in the Kodi library the movies and TV shows that are watched at www.starmovies.org, with the date. Nothing is marked as unwatched."
+msgstr ""
+
+msgctxt "#30147"
+msgid "Sets in the Kodi library the ratings (1-10) you gave at www.starmovies.org. Differing ratings are replaced."
+msgstr ""
+
+msgctxt "#30148"
+msgid "Update %d titles in the Kodi library?"
+msgstr ""
+
+msgctxt "#30149"
+msgid "Your Kodi library is already up to date."
+msgstr ""
+
+msgctxt "#30150"
+msgid "%d titles updated"
+msgstr ""
+
+msgctxt "#30151"
+msgid "Reading your StarMovies data..."
+msgstr ""
+
+msgctxt "#30152"
+msgid "Details"
+msgstr ""
+
+msgctxt "#30153"
+msgid "Show the watched titles to be updated"
+msgstr ""
+
+msgctxt "#30154"
+msgid "Shows the list of titles that would change. Nothing is changed."
+msgstr ""
+
+msgctxt "#30155"
+msgid "Watched at StarMovies, not in Kodi (%d)"
+msgstr ""
+
+msgctxt "#30156"
+msgid "Watched in Kodi, not at StarMovies (%d)"
+msgstr ""
+
+msgctxt "#30157"
+msgid "Rated at StarMovies, not in Kodi (%d)"
+msgstr ""
+
+msgctxt "#30158"
+msgid "Rated in Kodi, not at StarMovies (%d)"
+msgstr ""
+
+msgctxt "#30159"
+msgid "Rated differently (%d)"
+msgstr ""
+
+msgctxt "#30162"
+msgid "Nothing differs between Kodi and StarMovies."
+msgstr ""
+
+msgctxt "#30164"
+msgid "Update"
+msgstr ""
+
+msgctxt "#30165"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "#30167"
+msgid "The server asked to slow down. Waiting %d s..."
+msgstr ""
+
+msgctxt "#30169"
+msgid "Receive from StarMovies"
+msgstr ""
+
+msgctxt "#30168"
+msgid "Watched titles update StarMovies automatically"
+msgstr ""
+
+msgctxt "#30170"
+msgid "Show the ratings to be updated"
+msgstr ""
+
+msgctxt "#30171"
+msgid "Synchronise"
+msgstr ""
+
+msgctxt "#30172"
+msgid "Connect with a code"
+msgstr ""
+
+msgctxt "#30173"
+msgid "Shows a code to approve at www.starmovies.org, so you do not have to type the API key."
+msgstr ""
+
+msgctxt "#30174"
+msgid "Open %s and enter the code:"
+msgstr ""
+
+msgctxt "#30175"
+msgid "The code expired or was not approved. Try again."
+msgstr ""
+
+msgctxt "#30178"
+msgid "Waiting for approval..."
 msgstr ""
