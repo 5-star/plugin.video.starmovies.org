@@ -1,3 +1,4 @@
+[B]7.0.0[/B] - Rewritten for Kodi 20+: watched registration (from Last Played), background sync, context menu fixed, new settings, Portuguese
 [B]6.1.0[/B] - Kodi 20
 [B]6.0.0[/B] - Kodi 19
 [B]1.0.3[/B] - New Site starmovies.org

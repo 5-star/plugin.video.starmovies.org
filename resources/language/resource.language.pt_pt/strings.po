@@ -1,0 +1,168 @@
+# Kodi Media Center language file
+# Addon Name: Star Movies
+# Addon id: plugin.video.starmovies.org
+# Addon Provider: Luis Rodrigues
+msgid ""
+msgstr ""
+"Project-Id-Version: plugin.video.starmovies.org\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: pt_PT\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "#30002"
+msgid "User"
+msgstr "Utilizador"
+
+msgctxt "#30003"
+msgid "Password"
+msgstr "Palavra-passe"
+
+msgctxt "#30004"
+msgid "Rated movies"
+msgstr "Filmes avaliados"
+
+msgctxt "#30005"
+msgid "Rated TV shows"
+msgstr "Séries avaliadas"
+
+msgctxt "#30006"
+msgid "Movies watchlist"
+msgstr "Filmes para ver"
+
+msgctxt "#30007"
+msgid "TV shows watchlist"
+msgstr "Séries para ver"
+
+msgctxt "#30008"
+msgid "Favourite movies"
+msgstr "Filmes favoritos"
+
+msgctxt "#30009"
+msgid "Favourite TV shows"
+msgstr "Séries favoritas"
+
+msgctxt "#30010"
+msgid "Rate at StarMovies"
+msgstr "Avaliar no StarMovies"
+
+msgctxt "#30011"
+msgid "Add to watchlist"
+msgstr "Adicionar a Para ver"
+
+msgctxt "#30012"
+msgid "Remove from watchlist"
+msgstr "Remover de Para ver"
+
+msgctxt "#30013"
+msgid "Add to favourites"
+msgstr "Adicionar aos favoritos"
+
+msgctxt "#30014"
+msgid "Remove from favourites"
+msgstr "Remover dos favoritos"
+
+msgctxt "#30015"
+msgid "Remove rating"
+msgstr "Remover avaliação"
+
+msgctxt "#30016"
+msgid "Set your StarMovies user and password"
+msgstr "Indique o utilizador e palavra-passe do StarMovies"
+
+msgctxt "#30017"
+msgid "Title not found at TMDB"
+msgstr "Título não encontrado no TMDB"
+
+msgctxt "#30018"
+msgid "Watched movies"
+msgstr "Filmes vistos"
+
+msgctxt "#30019"
+msgid "Watched TV shows"
+msgstr "Séries vistas"
+
+msgctxt "#30020"
+msgid "Movies collection"
+msgstr "Coleção de filmes"
+
+msgctxt "#30021"
+msgid "TV shows collection"
+msgstr "Coleção de séries"
+
+msgctxt "#30022"
+msgid "Mark as watched"
+msgstr "Marcar como visto"
+
+msgctxt "#30023"
+msgid "Mark as unwatched"
+msgstr "Marcar como não visto"
+
+msgctxt "#30024"
+msgid "Account"
+msgstr "Conta"
+
+msgctxt "#30025"
+msgid "Register what is watched"
+msgstr "Registar o que é visto"
+
+msgctxt "#30026"
+msgid "Register movies and episodes watched in Kodi"
+msgstr "Registar filmes e episódios vistos no Kodi"
+
+msgctxt "#30027"
+msgid "Movies and episodes watched to at least 80% are added to your private history at www.starmovies.org, from the library or from any streaming addon."
+msgstr "Filmes e episódios vistos pelo menos a 80% são adicionados ao seu histórico privado em www.starmovies.org, seja da biblioteca ou de qualquer addon de streaming."
+
+msgctxt "#30028"
+msgid "Movies"
+msgstr "Filmes"
+
+msgctxt "#30029"
+msgid "TV episodes"
+msgstr "Episódios"
+
+msgctxt "#30030"
+msgid "Synchronise"
+msgstr "Sincronizar"
+
+msgctxt "#30031"
+msgid "Collection"
+msgstr "Coleção"
+
+msgctxt "#30032"
+msgid "Lists"
+msgstr "Listas"
+
+msgctxt "#30033"
+msgid "There is no link to play this item"
+msgstr "Não existe ligação para reproduzir este item"
+
+msgctxt "#30034"
+msgid "Could not contact StarMovies"
+msgstr "Não foi possível contactar o StarMovies"
+
+msgctxt "#30035"
+msgid "Synchronising"
+msgstr "A sincronizar"
+
+msgctxt "#30036"
+msgid "Synchronisation completed"
+msgstr "Sincronização concluída"
+
+msgctxt "#30037"
+msgid "%d titles sent"
+msgstr "%d títulos enviados"
+
+msgctxt "#30038"
+msgid "%d failed"
+msgstr "%d falharam"
+
+msgctxt "#30039"
+msgid "Synchronise the collection after library updates"
+msgstr "Sincronizar a coleção após atualizar a biblioteca"
+
+msgctxt "#30040"
+msgid "Every time Kodi finishes scanning or cleaning the video library, the movies and TV shows collection is sent to www.starmovies.org."
+msgstr "Sempre que o Kodi termina de atualizar ou limpar a biblioteca de vídeo, a coleção de filmes e séries é enviada para www.starmovies.org."
