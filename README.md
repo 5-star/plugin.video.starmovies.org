@@ -64,12 +64,10 @@ Installation
 
 Release history
 ---------------
-7.1.0 - New StarMovies API: connect with a code (www.starmovies.org/link) or API key, menu from the site (Watched,
-        Rated, Following, your lists) with pages, library playback, TMDb Helper for the rest, rate / watched from
-        lists and library, automatic updates of what you watch, two-way synchronise with a preview.
-        Collection sync and watchlist/favourites marking removed (not in the new API)<br />
-7.0.0 - Rewritten for Kodi 20+: watched registration (moved from Last Played), working background
-        sync, context menu fixed, new settings, Portuguese translations<br />
+7.0.0 - Rewritten for Kodi 20+ with the new StarMovies API: connect with a code (www.starmovies.org/link) or API key,
+        menu from the site (Watched, Rated, Following, your lists) with pages, library playback, TMDb Helper for the
+        rest, rate / watched from lists and library, automatic updates of what you watch, two-way synchronise with
+        a preview. Collection sync and watchlist/favourites marking removed (not in the new API)<br />
 6.2.0 - Set user agent<br />
 6.0.0 - Kodi 19<br />
 1.0.1 - Initial release
