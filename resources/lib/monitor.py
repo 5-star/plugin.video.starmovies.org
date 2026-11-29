@@ -1,108 +1,114 @@
 # -*- coding: utf-8 -*-
-"""Background service.
+"""Background service: keeps www.starmovies.org in step with what is watched in Kodi.
 
-- Registers at www.starmovies.org the movies and episodes watched (to at least
-  WATCHED_RATIO), from the library or from any streaming addon.
-- Synchronises the collection after every video library scan / clean.
+- movies and episodes played to at least WATCHED_RATIO (library or any addon that provides an imdb id)
+- library items marked watched / unwatched by hand in Kodi (VideoLibrary.OnUpdate)
 """
+import json
+import queue
 import threading
 import time
-import xml.etree.ElementTree as ET
-from urllib.parse import unquote, urlparse
 
 import xbmc
-import xbmcvfs
+import xbmcgui
 
-from .starapi import ApiError, call, get_addon, has_credentials, jsonrpc, log, setting_bool, strip_xml, to_int
+from .starapi import (ApiError, get_addon, has_key, imdb_of, is_muted, jsonrpc, log, set_watched, setting_bool,
+                      to_int, valid_imdb)
 
-API_VERSION = '1.22'
 WATCHED_RATIO = 0.8
+DETAILS = {'movie': ('VideoLibrary.GetMovieDetails', 'movieid', 'moviedetails'),
+           'episode': ('VideoLibrary.GetEpisodeDetails', 'episodeid', 'episodedetails')}
+# library item types followed when changed by hand; episodes and seasons are reported as their TV show
+LIBRARY_TYPES = {'movie': DETAILS['movie'], 'episode': DETAILS['episode'],
+                 'season': ('VideoLibrary.GetSeasonDetails', 'seasonid', 'seasondetails'),
+                 'tvshow': ('VideoLibrary.GetTVShowDetails', 'tvshowid', 'tvshowdetails')}
 
 
-def unwrap_image(url):
-    if url and url.startswith('image://'):
-        return unquote(url[8:]).rstrip('/')
-    return url or ''
+DEDUPE_SECONDS = 120
+_sent = {}  # imdb -> (watched, time): playing to the end also fires VideoLibrary.OnUpdate, send once
+_sent_lock = threading.Lock()
 
 
-def plugin_source(*paths):
-    for path in paths:
-        if path and path.startswith('plugin://'):
-            return urlparse(path).netloc
-    return 'player'
-
-
-# --------------------------------------------------------------------------
-# One time migration from Last Played (versions < 7 kept the account there)
-# --------------------------------------------------------------------------
-def migrate_from_last_played(addon):
-    if setting_bool(addon, 'migrated'):
-        return
-    addon.setSettingBool('migrated', True)
-    path = xbmcvfs.translatePath('special://profile/addon_data/plugin.video.last_played/settings.xml')
-    if not xbmcvfs.exists(path):
-        return
-    try:
-        handle = xbmcvfs.File(path)
-        root = ET.fromstring(bytes(handle.readBytes()))
-        handle.close()
-    except Exception:
-        return
-    old = {s.get('id'): (s.text or '') for s in root.iter('setting')}
-    if old.get('starmovies') != 'true':
-        return
-    if not addon.getSetting('usr') and old.get('TMDBusr'):
-        addon.setSetting('usr', old['TMDBusr'])
-        addon.setSetting('pwd', old.get('TMDBpwd', ''))
-    addon.setSettingBool('watch', True)
-    addon.setSettingBool('watch_movies', old.get('smovies', 'true') == 'true')
-    addon.setSettingBool('watch_tv', old.get('stv', 'true') == 'true')
-    log('Settings imported from Last Played', xbmc.LOGINFO)
-
-
-# --------------------------------------------------------------------------
-# Watched registration
-# --------------------------------------------------------------------------
-def send_watched(info):
-    try:
-        _send_watched(info)
-    except (ApiError, Exception) as exc:
-        log('Could not register "%s": %s' % (info.get('title'), exc), xbmc.LOGWARNING)
-
-
-def _send_watched(info):
+def send_watched(info, watched=True):
     addon = get_addon()
-    kind = 'M' if info['type'] == 'movie' else 'S'
-    if not setting_bool(addon, 'watch_movies' if kind == 'M' else 'watch_tv', True) or not has_credentials():
+    now = time.time()
+    with _sent_lock:
+        last = _sent.get(info['imdb'])
+        if last and last[0] == watched and now - last[1] < DEDUPE_SECONDS:
+            return
+        _sent[info['imdb']] = (watched, now)
+    try:
+        set_watched(info['imdb'], watched, time.strftime('%Y-%m-%d') if watched else None)
+    except ApiError as exc:
+        with _sent_lock:
+            _sent.pop(info['imdb'], None)
+        log('Could not mark "%s" (%s) as %s: %s' % (info['title'], info['imdb'],
+                                                     'watched' if watched else 'unwatched', exc), xbmc.LOGWARNING)
         return
+    log('Marked as %s: %s (%s)' % ('watched' if watched else 'unwatched', info['title'], info['imdb']), xbmc.LOGINFO)
+    if setting_bool(addon, 'watch_notify', True):
+        xbmcgui.Dialog().notification(addon.getAddonInfo('name'),
+                                      addon.getLocalizedString(30100 if watched else 30141) % info['title'],
+                                      addon.getAddonInfo('icon'), 3000, False)
 
-    kodi_id = info['id']
-    imdb_id = tvdb_id = original_title = ''
-    show, season, episode = info['show'], info['season'], info['episode']
-    if kodi_id > 0 and kind == 'M':
-        details = (jsonrpc('VideoLibrary.GetMovieDetails',
-                           {'movieid': kodi_id, 'properties': ['imdbnumber', 'originaltitle']}) or {}).get('moviedetails') or {}
-        imdb_id = details.get('imdbnumber', '')
-        original_title = details.get('originaltitle', '')
-    elif kodi_id > 0:
-        details = (jsonrpc('VideoLibrary.GetEpisodeDetails',
-                           {'episodeid': kodi_id, 'properties': ['tvshowid', 'season', 'episode']}) or {}).get('episodedetails') or {}
-        if details:
-            season, episode = details.get('season', season), details.get('episode', episode)
-            show_details = (jsonrpc('VideoLibrary.GetTvShowDetails',
-                                    {'tvshowid': details['tvshowid'], 'properties': ['imdbnumber', 'originaltitle']}) or {}).get('tvshowdetails') or {}
-            show = show_details.get('label', show)
-            original_title = show_details.get('originaltitle', '')
-            tvdb_id = show_details.get('imdbnumber', '')
 
-    answer = call('kodiWatch',
-                  ('tmdbId', ''), ('tvdbId', tvdb_id), ('imdbId', imdb_id), ('kodiId', kodi_id),
-                  ('title', info['title']), ('orgtitle', original_title), ('year', info['year']),
-                  ('source', info['source']), ('type', kind), ('link', info['link']),
-                  ('thumbnail', info['thumbnail']), ('fanart', info['fanart']),
-                  ('showtitle', show), ('season', season), ('episode', episode),
-                  ('version', API_VERSION), ('date', time.strftime('%Y-%m-%d')))
-    log('Registered %s "%s": %s' % (kind, info['title'], strip_xml(answer)[:100]))
+class LibraryMonitor(xbmc.Monitor):
+    """Sends the watched / unwatched state when it is changed by hand in the Kodi library."""
+
+    def __init__(self):
+        super(LibraryMonitor, self).__init__()
+        self._queue = queue.Queue()
+        threading.Thread(target=self._worker, daemon=True).start()
+
+    def onNotification(self, sender, method, data):
+        if method != 'VideoLibrary.OnUpdate' or is_muted():
+            return
+        try:
+            payload = json.loads(data)
+            item = payload.get('item') or {}
+            media_type, dbid = item.get('type'), to_int(item.get('id'), -1)
+            if media_type not in LIBRARY_TYPES or dbid < 0 or 'playcount' not in payload:
+                return  # resume points and the like carry no playcount
+            self._queue.put((media_type, dbid, to_int(payload['playcount']) > 0))
+        except (ValueError, TypeError, AttributeError) as exc:
+            log('Ignored library notification: %s' % exc)
+
+    def _worker(self):
+        while not self.abortRequested():
+            try:
+                media_type, dbid, watched = self._queue.get(timeout=1)
+            except queue.Empty:
+                continue
+            try:
+                self._handle(media_type, dbid, watched)
+            except Exception as exc:  # never let the worker die
+                log('Library change not sent: %s' % exc, xbmc.LOGWARNING)
+
+    @staticmethod
+    def _handle(media_type, dbid, watched):
+        addon = get_addon()
+        if not has_key() or is_muted():
+            return
+        if not setting_bool(addon, 'watch_movies' if media_type == 'movie' else 'watch_tv', True):
+            return
+        method, key, result = LIBRARY_TYPES[media_type]
+        props = ['title', 'uniqueid', 'imdbnumber'] if media_type in ('movie', 'tvshow') else ['title', 'tvshowid']
+        details = (jsonrpc(method, {key: dbid, 'properties': props}) or {}).get(result) or {}
+        if media_type in ('episode', 'season'):
+            # the site tracks the series, not its episodes: report the series, watched once all of it is watched
+            show_id = to_int(details.get('tvshowid'), -1)
+            if show_id < 0:
+                return
+            details = (jsonrpc('VideoLibrary.GetTVShowDetails',
+                               {'tvshowid': show_id, 'properties': ['title', 'uniqueid', 'imdbnumber', 'playcount']})
+                       or {}).get('tvshowdetails') or {}
+            show_watched = to_int(details.get('playcount')) > 0
+            if watched and not show_watched:
+                return  # one more episode watched, the series is not finished yet
+            watched = show_watched if watched else False
+        imdb = imdb_of(details)
+        if imdb:
+            send_watched({'imdb': imdb, 'title': details.get('title') or imdb}, watched)
 
 
 class WatchTracker(xbmc.Player):
@@ -115,7 +121,7 @@ class WatchTracker(xbmc.Player):
     def onAVStarted(self):
         try:
             info = self._collect()
-        except Exception as exc:
+        except Exception as exc:  # never let the service die
             log('Could not read the playing item: %s' % exc, xbmc.LOGWARNING)
             info = None
         with self._lock:
@@ -156,70 +162,36 @@ class WatchTracker(xbmc.Player):
         duration = info['duration']
         if not ended and (duration <= 0 or info['position'] / duration < WATCHED_RATIO):
             return
-        if setting_bool(get_addon(), 'watch'):
-            threading.Thread(target=send_watched, args=(info,)).start()
+        threading.Thread(target=send_watched, args=(info,)).start()
 
     def _collect(self):
-        if not setting_bool(get_addon(), 'watch'):
+        addon = get_addon()
+        if not has_key() or not self.isPlayingVideo():
             return None
-        players = jsonrpc('Player.GetActivePlayers') or []
-        player = next((p for p in players if p.get('type') == 'video'), None)
-        if not player:
+        tag = self.getVideoInfoTag()
+        media_type = tag.getMediaType()
+        if media_type not in DETAILS:
             return None
-        result = jsonrpc('Player.GetItem', {'playerid': player['playerid'], 'properties': [
-            'title', 'year', 'showtitle', 'season', 'episode', 'file', 'art', 'runtime']})
-        item = (result or {}).get('item') or {}
-        if item.get('type') not in ('movie', 'episode'):
+        if not setting_bool(addon, 'watch_movies' if media_type == 'movie' else 'watch_tv', True):
             return None
-        try:
-            playing = self.getPlayingFile()
-        except RuntimeError:
-            playing = ''
-        art = item.get('art') or {}
-        episode = to_int(item.get('episode'), -1)
-        return {
-            'type': item['type'],
-            'id': to_int(item.get('id'), -1),
-            'title': item.get('title') or item.get('label') or '',
-            'year': to_int(item.get('year')) or '',
-            'show': item.get('showtitle') or '',
-            'season': to_int(item.get('season'), -1) if episode > 0 else '',
-            'episode': episode if episode > 0 else '',
-            'source': plugin_source(item.get('file'), xbmc.getInfoLabel('Container.FolderPath'),
-                                    xbmc.getInfoLabel('ListItem.FolderPath')),
-            'link': playing or item.get('file', ''),
-            'thumbnail': unwrap_image(art.get('thumb') or art.get('poster')),
-            'fanart': unwrap_image(art.get('fanart') or art.get('tvshow.fanart')),
-            'position': 0.0,
-            'duration': float(item.get('runtime') or 0),
-        }
-
-
-# --------------------------------------------------------------------------
-# Collection sync after library updates
-# --------------------------------------------------------------------------
-class LibraryMonitor(xbmc.Monitor):
-
-    @staticmethod
-    def _sync(database):
-        if database != 'video' or not has_credentials() or not setting_bool(get_addon(), 'auto_sync', True):
-            return
-        from .sync import sync_collection
-        for video_type in ('S', 'M'):
-            try:
-                sync_collection(video_type)
-            except Exception as exc:
-                log('Collection sync failed: %s' % exc, xbmc.LOGWARNING)
-
-    def onScanFinished(self, database):
-        threading.Thread(target=self._sync, args=(database,)).start()
-
-    def onCleanFinished(self, database):
-        threading.Thread(target=self._sync, args=(database,)).start()
+        if media_type == 'episode' and tag.getDbId() > 0:
+            return None  # library episodes: the library change is reported as the TV show
+        imdb = ''
+        dbid = tag.getDbId()
+        if dbid and dbid > 0:  # library item: ask the library
+            method, key, result = DETAILS[media_type]
+            details = (jsonrpc(method, {key: dbid, 'properties': ['uniqueid', 'imdbnumber']}) or {}).get(result) or {}
+            imdb = imdb_of(details)
+        if not imdb:  # addon item: the imdb id the addon set
+            imdb = valid_imdb(tag.getUniqueID('imdb')) or valid_imdb(tag.getIMDBNumber())
+        title = tag.getTitle() or xbmc.getInfoLabel('Player.Title')
+        if not imdb:
+            log('No imdb id, not registered: %s' % title)
+            return None
+        return {'imdb': imdb, 'title': title, 'position': 0.0, 'duration': float(to_int(tag.getDuration()))}
 
 
 def run():
-    migrate_from_last_played(get_addon())
     monitor = LibraryMonitor()
     tracker = WatchTracker()
     log('Service started', xbmc.LOGINFO)
@@ -228,4 +200,3 @@ def run():
         if monitor.waitForAbort(1):
             break
     del tracker
-    del monitor

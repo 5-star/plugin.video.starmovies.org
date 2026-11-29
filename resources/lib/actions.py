@@ -1,0 +1,108 @@
+# -*- coding: utf-8 -*-
+"""Rating / watched actions shared by the lists and the library context menu."""
+import time
+from urllib.parse import urlencode
+
+import xbmc
+import xbmcgui
+
+from .starapi import ApiError, get_addon, has_key, rate, rating_of, set_watched, to_int
+
+TMDB_HELPER = 'plugin.video.themoviedb.helper'
+
+
+def _lang(string_id):
+    return get_addon().getLocalizedString(string_id)
+
+
+def notify(message, error=False):
+    addon = get_addon()
+    xbmcgui.Dialog().notification(addon.getAddonInfo('name'), message,
+                                  xbmcgui.NOTIFICATION_ERROR if error else addon.getAddonInfo('icon'),
+                                  5000 if error else 3000)
+
+
+def report_error(exc):
+    """Explains an API error; offers the settings when the key is the problem."""
+    if exc.unauthorized:
+        if xbmcgui.Dialog().yesno(get_addon().getAddonInfo('name'),
+                                  '%s[CR][I]%s[/I][CR][CR]%s' % (_lang(30060), exc, _lang(30061))):
+            get_addon().openSettings()
+    else:
+        notify('%s (%s)' % (_lang(30062), exc), error=True)
+
+
+def ensure_key():
+    if has_key():
+        return True
+    if xbmcgui.Dialog().yesno(get_addon().getAddonInfo('name'), _lang(30063)):
+        get_addon().openSettings()
+    return False
+
+
+def rate_dialog(imdb_id, title, current=0):
+    """Asks for a rating and sends it. Returns True when something changed."""
+    if not ensure_key():
+        return False
+    current = rating_of(imdb_id, title) or current  # the site's rating wins over Kodi's
+    options = ['★ %d' % value for value in range(10, 0, -1)]
+    values = list(range(10, 0, -1))
+    options.append(_lang(30070))  # remove rating
+    values.append(0)
+    heading = '%s - %s' % (_lang(30071), title)
+    preselect = values.index(current) if current in values[:-1] else -1
+    choice = xbmcgui.Dialog().select(heading, options, preselect=preselect)
+    if choice < 0:
+        return False
+    try:
+        rate(imdb_id, values[choice])
+    except ApiError as exc:
+        report_error(exc)
+        return False
+    notify(_lang(30072) % values[choice] if values[choice] else _lang(30073))
+    return True
+
+
+def watched_action(imdb_id, watched):
+    if not ensure_key():
+        return False
+    try:
+        set_watched(imdb_id, watched, time.strftime('%Y-%m-%d') if watched else None)
+    except ApiError as exc:
+        report_error(exc)
+        return False
+    notify(_lang(30074) if watched else _lang(30075))
+    return True
+
+
+def tmdb_helper_installed():
+    return xbmc.getCondVisibility('System.AddonIsEnabled(%s)' % TMDB_HELPER)
+
+
+def tmdb_helper_details(imdb_id, media_type):
+    """TMDb Helper's page for a title (it resolves the TMDb id from the imdb id)."""
+    query = urlencode({'info': 'details', 'tmdb_type': 'tv' if media_type == 'series' else 'movie',
+                       'imdb_id': imdb_id})
+    return 'plugin://%s/?%s' % (TMDB_HELPER, query)
+
+
+def title_menu(imdb_id, title, media_type, watched, current_rating=0):
+    """Actions dialog for a title that is not in the Kodi library."""
+    labels, handlers = [], []
+    if tmdb_helper_installed():
+        labels.append(_lang(30076))
+        handlers.append(lambda: xbmc.executebuiltin('ActivateWindow(Videos,"%s",return)'
+                                                    % tmdb_helper_details(imdb_id, media_type)))
+    labels.append(_lang(30071))
+    handlers.append(lambda: rate_dialog(imdb_id, title, current_rating))
+    labels.append(_lang(30078) if watched else _lang(30077))
+    handlers.append(lambda: watched_action(imdb_id, not watched))
+    choice = xbmcgui.Dialog().contextmenu(labels)
+    if choice < 0:
+        return False
+    return bool(handlers[choice]())
+
+
+def current_rating_of(value):
+    rating = to_int(round(float(value or 0))) if str(value or '').replace('.', '', 1).isdigit() else 0
+    return rating if 1 <= rating <= 10 else 0

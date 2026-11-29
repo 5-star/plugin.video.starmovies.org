@@ -3,8 +3,18 @@
 	<section id="plugin.video.starmovies.org">
 
 		<category id="account" label="30024" help="">
-			<group id="login" label="30024">
-				<setting id="usr" type="string" label="30002" help="">
+			<group id="key" label="30024">
+				<setting id="pair" type="action" label="30172" help="30173">
+					<level>0</level>
+					<data>RunPlugin(plugin://plugin.video.starmovies.org/?action=pair)</data>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+					<control type="button" format="action">
+						<close>true</close>
+					</control>
+				</setting>
+				<setting id="api_key" type="string" label="30002" help="30003">
 					<level>0</level>
 					<default/>
 					<constraints>
@@ -12,94 +22,138 @@
 					</constraints>
 					<control type="edit" format="string">
 						<heading>30002</heading>
+						<hidden>true</hidden>
 					</control>
 				</setting>
-				<setting id="pwd" type="string" label="30003" help="">
+				<setting id="test_key" type="action" label="30004" help="">
 					<level>0</level>
-					<default/>
+					<data>RunPlugin(plugin://plugin.video.starmovies.org/?action=test)</data>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+					<control type="button" format="action">
+						<close>false</close>
+					</control>
+				</setting>
+				<setting id="api_base" type="string" label="30005" help="30006">
+					<level>3</level>
+					<default>https://www.starmovies.org</default>
 					<constraints>
 						<allowempty>true</allowempty>
 					</constraints>
 					<control type="edit" format="string">
-						<heading>30003</heading>
-						<hidden>true</hidden>
+						<heading>30005</heading>
 					</control>
 				</setting>
 			</group>
-			<group id="watched" label="30025">
-				<setting id="watch" type="boolean" label="30026" help="30027">
-					<level>0</level>
-					<default>false</default>
-					<control type="toggle"/>
-				</setting>
-				<setting id="watch_movies" type="boolean" label="30028" help="" parent="watch">
+		</category>
+
+		<category id="watched" label="30025" help="">
+			<group id="auto" label="30168">
+				<setting id="watch_movies" type="boolean" label="30028" help="30027">
 					<level>0</level>
 					<default>true</default>
-					<dependencies>
-						<dependency type="enable" setting="watch">true</dependency>
-					</dependencies>
 					<control type="toggle"/>
 				</setting>
-				<setting id="watch_tv" type="boolean" label="30029" help="" parent="watch">
+				<setting id="watch_tv" type="boolean" label="30029" help="30007">
 					<level>0</level>
 					<default>true</default>
-					<dependencies>
-						<dependency type="enable" setting="watch">true</dependency>
-					</dependencies>
 					<control type="toggle"/>
 				</setting>
-				<setting id="migrated" type="boolean" label="30026" help="">
-					<level>4</level>
-					<default>false</default>
+				<setting id="watch_notify" type="boolean" label="30008" help="">
+					<level>0</level>
+					<default>true</default>
 					<control type="toggle"/>
 				</setting>
 			</group>
 		</category>
 
-		<category id="sync" label="30030" help="">
-			<group id="collection" label="30031">
-				<setting id="auto_sync" type="boolean" label="30039" help="30040">
+		<category id="send" label="30030" help="">
+			<group id="send_actions">
+				<setting id="sync_watched" type="action" label="30110" help="30116">
 					<level>0</level>
-					<default>true</default>
-					<control type="toggle"/>
+					<data>RunPlugin(plugin://plugin.video.starmovies.org/?action=sync&amp;what=watched)</data>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+					<control type="button" format="action">
+						<close>false</close>
+					</control>
 				</setting>
-				<setting id="sync_collection_m" type="action" label="30020" help="">
+				<setting id="compare_send_watched" type="action" label="30153" help="30154">
 					<level>0</level>
-					<data>RunScript(special://home/addons/plugin.video.starmovies.org/synch.py,collection,M)</data>
-					<constraints><allowempty>true</allowempty></constraints>
-					<control type="button" format="action"><close>true</close></control>
+					<data>RunPlugin(plugin://plugin.video.starmovies.org/?action=compare&amp;direction=send&amp;what=watched)</data>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+					<control type="button" format="action">
+						<close>false</close>
+					</control>
 				</setting>
-				<setting id="sync_collection_s" type="action" label="30021" help="">
+				<setting id="sync_ratings" type="action" label="30111" help="30117">
 					<level>0</level>
-					<data>RunScript(special://home/addons/plugin.video.starmovies.org/synch.py,collection,S)</data>
-					<constraints><allowempty>true</allowempty></constraints>
-					<control type="button" format="action"><close>true</close></control>
+					<data>RunPlugin(plugin://plugin.video.starmovies.org/?action=sync&amp;what=ratings)</data>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+					<control type="button" format="action">
+						<close>false</close>
+					</control>
+				</setting>
+				<setting id="compare_send_ratings" type="action" label="30170" help="30154">
+					<level>0</level>
+					<data>RunPlugin(plugin://plugin.video.starmovies.org/?action=compare&amp;direction=send&amp;what=ratings)</data>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+					<control type="button" format="action">
+						<close>false</close>
+					</control>
 				</setting>
 			</group>
-			<group id="lists" label="30032">
-				<setting id="sync_rated_m" type="action" label="30004" help="">
+		</category>
+
+		<category id="receive" label="30169" help="">
+			<group id="receive_actions">
+				<setting id="receive_watched" type="action" label="30143" help="30146">
 					<level>0</level>
-					<data>RunScript(special://home/addons/plugin.video.starmovies.org/synch.py,rated,M)</data>
-					<constraints><allowempty>true</allowempty></constraints>
-					<control type="button" format="action"><close>true</close></control>
+					<data>RunPlugin(plugin://plugin.video.starmovies.org/?action=receive&amp;what=watched)</data>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+					<control type="button" format="action">
+						<close>false</close>
+					</control>
 				</setting>
-				<setting id="sync_rated_s" type="action" label="30005" help="">
+				<setting id="compare_receive_watched" type="action" label="30153" help="30154">
 					<level>0</level>
-					<data>RunScript(special://home/addons/plugin.video.starmovies.org/synch.py,rated,S)</data>
-					<constraints><allowempty>true</allowempty></constraints>
-					<control type="button" format="action"><close>true</close></control>
+					<data>RunPlugin(plugin://plugin.video.starmovies.org/?action=compare&amp;direction=receive&amp;what=watched)</data>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+					<control type="button" format="action">
+						<close>false</close>
+					</control>
 				</setting>
-				<setting id="sync_watched_m" type="action" label="30018" help="">
+				<setting id="receive_ratings" type="action" label="30144" help="30147">
 					<level>0</level>
-					<data>RunScript(special://home/addons/plugin.video.starmovies.org/synch.py,watched,M)</data>
-					<constraints><allowempty>true</allowempty></constraints>
-					<control type="button" format="action"><close>true</close></control>
+					<data>RunPlugin(plugin://plugin.video.starmovies.org/?action=receive&amp;what=ratings)</data>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+					<control type="button" format="action">
+						<close>false</close>
+					</control>
 				</setting>
-				<setting id="sync_watched_s" type="action" label="30019" help="">
+				<setting id="compare_receive_ratings" type="action" label="30170" help="30154">
 					<level>0</level>
-					<data>RunScript(special://home/addons/plugin.video.starmovies.org/synch.py,watched,S)</data>
-					<constraints><allowempty>true</allowempty></constraints>
-					<control type="button" format="action"><close>true</close></control>
+					<data>RunPlugin(plugin://plugin.video.starmovies.org/?action=compare&amp;direction=receive&amp;what=ratings)</data>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+					<control type="button" format="action">
+						<close>false</close>
+					</control>
 				</setting>
 			</group>
 		</category>
