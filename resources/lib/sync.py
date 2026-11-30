@@ -38,7 +38,7 @@ def local_titles():
     return found
 
 
-CACHE_SECONDS = 600  # comparing, then sending or receiving, reads the site once
+CACHE_SECONDS = 1800  # lists and comparisons read the site once in 30 minutes
 
 
 def cache_path(route):

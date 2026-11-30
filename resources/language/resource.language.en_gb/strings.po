@@ -442,3 +442,23 @@ msgstr ""
 msgctxt "#30178"
 msgid "Waiting for approval..."
 msgstr ""
+
+msgctxt "#30179"
+msgid "StarMovies: Lists"
+msgstr ""
+
+msgctxt "#30183"
+msgid "Lists"
+msgstr ""
+
+msgctxt "#30184"
+msgid "Added to %d lists, removed from %d"
+msgstr ""
+
+msgctxt "#30185"
+msgid "Personal library"
+msgstr ""
+
+msgctxt "#30186"
+msgid "Rating %d"
+msgstr ""

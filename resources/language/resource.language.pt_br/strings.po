@@ -442,3 +442,23 @@ msgstr "O código expirou ou não foi aprovado. Tente de novo."
 msgctxt "#30178"
 msgid "Waiting for approval..."
 msgstr "Aguardando aprovação..."
+
+msgctxt "#30179"
+msgid "StarMovies: Lists"
+msgstr "StarMovies: Listas"
+
+msgctxt "#30183"
+msgid "Lists"
+msgstr "Listas"
+
+msgctxt "#30184"
+msgid "Added to %d lists, removed from %d"
+msgstr "Adicionado a %d listas, removido de %d"
+
+msgctxt "#30185"
+msgid "Personal library"
+msgstr "Biblioteca pessoal"
+
+msgctxt "#30186"
+msgid "Rating %d"
+msgstr "Nota %d"
