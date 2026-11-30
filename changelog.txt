@@ -1,4 +1,4 @@
-[B]7.0.0[/B] - Rewritten for Kodi 20+ with the new StarMovies API: connect with a code or API key, menu from the site (Watched, Rated, Following, lists), library playback, TMDb Helper, rate/watched from lists and library, automatic updates, two-way synchronise
+[B]7.0.0[/B] - Rewritten for Kodi 20+ with the new StarMovies API: connect with a code or API key, menu from the site, whole lists with Kodi sorting, people you follow, rate / watched / lists from every title, automatic updates, two-way synchronise
 [B]6.1.0[/B] - Kodi 20
 [B]6.0.0[/B] - Kodi 19
 [B]1.0.3[/B] - New Site starmovies.org

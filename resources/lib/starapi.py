@@ -147,7 +147,7 @@ def request(method, path, body=None, key=None, auth=True):
     req = Request(base_url(addon) + path, data=data, headers=headers, method=method)
     try:
         with urlopen(req, timeout=TIMEOUT) as response:
-            raw = response.read().decode('utf-8', 'replace')
+            raw = response.read().decode('utf-8-sig', 'replace')
     except HTTPError as exc:
         raise ApiError(_error_text(exc), exc.code)
     except URLError as exc:
@@ -242,6 +242,9 @@ def normalize_entry(data):
         'new': bool(pick(data, 'isNew', default=False)),
         'who': who_names(pick(data, 'who')),
         'more': to_int(pick(data, 'more')),
+        'runtime': to_int(pick(data, 'runtime')),  # minutes
+        'roles': [str(r) for r in (pick(data, 'roles') or []) if r],
+        'list_ids': pick(data, 'listIds') or [],
     }
 
 
@@ -334,6 +337,40 @@ def following_people():
             for p in as_list(data, 'people')]
 
 
+def person_titles(person_id):
+    """(entries, {imdb id: [names of your lists]}) from GET /api/kodi/people/{nm}/titles: watched, rating and lists included."""
+    data = request('GET', '/api/kodi/people/%s/titles' % quote(person_id, safe=''))
+    names = dict((to_int(pick(item, 'id')), pick(item, 'name') or '?') for item in as_list(data, 'lists'))
+    entries, memberships = [], {}
+    for item in as_list(data, 'items'):
+        entry = normalize_entry(item)
+        entry['date'] = ''  # watchedDate is only a marker here; the screen shows roles instead
+        entry['subtitle'] = ', '.join(entry['roles'])
+        if entry['id']:
+            memberships[entry['id']] = [names[to_int(i)] for i in entry['list_ids'] if to_int(i) in names]
+        entries.append(entry)
+    return entries, memberships
+
+
+def title_lists(imdb_id):
+    """Every list of the user for a title: [{id, name, contains}] from GET /api/kodi/titles/{imdb}/lists."""
+    data = request('GET', '/api/kodi/titles/%s/lists' % quote(imdb_id, safe=''))
+    return [{'id': pick(item, 'id', 'listId'), 'name': pick(item, 'name', 'nome', 'title') or '?',
+             'contains': bool(pick(item, 'contains', default=False)),
+             'library': str(pick(item, 'library', 'key', default='') or '') in ('movies', 'shows')}  # personal library
+            for item in as_list(data, 'lists', 'items', 'data', 'results')]
+
+
+def list_add(list_id, imdb_id):
+    request('PUT', '/api/kodi/lists/%s/items/%s' % (quote(str(list_id), safe=''), quote(imdb_id, safe='')))
+    drop_remote_cache()
+
+
+def list_remove(list_id, imdb_id):
+    request('DELETE', '/api/kodi/lists/%s/items/%s' % (quote(str(list_id), safe=''), quote(imdb_id, safe='')))
+    drop_remote_cache()
+
+
 def rating_of(imdb_id, title):
     """Your rating (1-10) of a title on the site, 0 if none or unknown (searches your rated list by title)."""
     if not imdb_id or not title:
@@ -352,13 +389,18 @@ def rating_of(imdb_id, title):
 
 
 def drop_remote_cache():
-    """The lists kept for the synchronisation are out of date once something is rated or marked."""
+    """The lists kept for the synchronisation and the screens are out of date once something is rated, marked or listed."""
     folder = xbmcvfs.translatePath(get_addon().getAddonInfo('profile'))
-    for route in ('watched', 'rated'):
-        try:
-            os.remove(os.path.join(folder, 'remote_%s.json' % route))
-        except OSError:
-            pass
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return
+    for name in names:
+        if name.startswith('remote_') and name.endswith('.json'):
+            try:
+                os.remove(os.path.join(folder, name))
+            except OSError:
+                pass
 
 
 def rate(imdb_id, rating):
