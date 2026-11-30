@@ -11,41 +11,41 @@ Setup
 
 Prefer to type it? Create an **API key** in your account (it starts with `sm_`), paste it in *API key* and press **Test connection**.
 
-Upgrading from 7.x: the user/password login was replaced by the API key, enter the key once.
+Upgrading from 6.x: the user/password login was replaced by the API key (or the code), connect once.
 
 Features
 --------
-- **Your lists** – every list of your account, with the number of items and whether it is public.
-- **Browse** – posters, year, director, watched status, 50 items per page ("Next page (2 of 50)").
+- **Main menu from the site** – *Activity* (Watched, Rated, People I follow), *Library* (Movies, Shows) and *My lists*,
+  with the number of items.
+- **Whole lists, sorted by Kodi** – each list opens complete (kept for 30 minutes) with posters, year, runtime, watched
+  status and, depending on the list, rating, release date or the date you watched it. Kodi's *Sort by* works on all of it.
   - Titles **in your Kodi library** play directly (movies) or open the show (TV shows).
   - Other titles open in **TMDb Helper** (when installed) to see details and play them with your players.
-  - **People** in a list show their movies and TV shows in your library.
-- **Rate** (1–10 or remove) and **mark watched / unwatched** from the lists (context menu) and from the
-  Kodi library (context menu *StarMovies* on movies, TV shows and episodes with an imdb id).
-- **Register what you watch** – movies and episodes watched to at least 80% are marked as watched,
-  from the library or from any addon that provides the imdb id.
-- **Synchronise** – send watched titles and ratings from the Kodi library to the site, or receive them from the site into the library.
+- **People you follow** – every title of the person (directors and actors) with their role, whether you watched it,
+  your rating and the lists it belongs to; *What's new* shows the new titles of the people you follow.
+- **Rate** (your current rating is preselected), **mark watched / unwatched** and **add to / remove from your lists**
+  (a list of all your lists, those the title belongs to ticked) from every title, in the lists and in the Kodi library
+  (context menu *StarMovies*).
+- **Keeps StarMovies up to date** – movies and TV shows watched to at least 80%, or marked watched / unwatched in
+  the Kodi library, update the site (library or any addon that provides the imdb id).
+- **Synchronise both ways** – settings, with the list of what would change before anything is done.
 
 Settings
 --------
-**Account** – *API key*, *Test connection*.
+**Account** – *Connect with a code*, *API key*, *Test connection*.
 
-**Update StarMovies** – movies, TV shows, notification (what you watch or mark as watched in Kodi updates the site).
+**Update StarMovies** – movies, TV shows, notification.
 
-
-Synchronise
------------
-Settings, categories *Send to StarMovies* and *Receive from StarMovies*. Each button asks first, and the *Show the list...*
-buttons show the titles that would change without changing anything.
-- Kodi library to StarMovies: watched titles, ratings.
-- StarMovies to Kodi library: watched titles (with their date), ratings (differing ratings are replaced; nothing is marked as unwatched).
-The lists read from the site (50 per page) are kept for 10 minutes, so comparing and then sending or receiving reads them once.
+**Send to StarMovies / Receive from StarMovies** – watched titles and ratings, Kodi library to site and back, each with
+a button that shows the list of titles that would change without changing anything. Receiving adds watched status with
+its date and replaces differing ratings; nothing is marked as unwatched.
 
 API
 ---
-The addon uses the StarMovies Kodi API with `Authorization: Bearer <key>`:
-`GET /api/kodi/me`, `GET /api/kodi/lists`, `GET /api/kodi/lists/{id}?pageNum=N`,
-`POST /api/kodi/rating {imdbId, rating}`, `POST /api/kodi/watched {imdbId, watched, date?}`.
+The addon uses the StarMovies Kodi API with `Authorization: Bearer <key>` (`pageSize` up to 500):
+`GET /api/kodi/library`, `/me`, `/lists/{id}`, `/watched`, `/rated`, `/following`, `/people/{nm}/titles`,
+`/titles/{imdb}/lists`; `POST /rating`, `POST /watched`, `PUT` and `DELETE /lists/{id}/items/{imdb}`;
+`POST /pair/start` and `GET /pair/{device}` to connect with a code.
 
 Installation
 ------------

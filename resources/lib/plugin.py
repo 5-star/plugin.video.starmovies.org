@@ -2,6 +2,7 @@
 """Star Movies plugin: browse your www.starmovies.org lists inside Kodi."""
 import os
 import sys
+import time
 from urllib.parse import parse_qsl, urlencode
 
 import xbmc
@@ -9,9 +10,9 @@ import xbmcgui
 import xbmcplugin
 import xbmcvfs
 
-from . import actions
+from . import actions, overlay
 from .starapi import (ADDON_ID, ApiError, account_name, following_people, get_addon, has_key, jsonrpc, library_index, list_page,
-                      library_menu, me, to_int, valid_imdb)
+                      library_menu, me, person_titles, to_int, valid_imdb)
 
 
 def build_url(**query):
@@ -27,6 +28,7 @@ class Plugin(object):
         self.lang = self.addon.getLocalizedString
         self.media = os.path.join(xbmcvfs.translatePath(self.addon.getAddonInfo('path')), 'resources', 'media')
         self.fanart = self.addon.getAddonInfo('fanart')
+        self.sorts = set()  # the ways to sort that the titles of this screen can support
 
     @staticmethod
     def set_menu(item, entries):
@@ -47,10 +49,14 @@ class Plugin(object):
             xbmcplugin.setPluginCategory(self.handle, category)
         xbmcplugin.setContent(self.handle, content)
         xbmcplugin.addDirectoryItems(self.handle, items, len(items))
-        if sort:
-            for method in (xbmcplugin.SORT_METHOD_UNSORTED, xbmcplugin.SORT_METHOD_LABEL_IGNORE_THE,
-                           xbmcplugin.SORT_METHOD_VIDEO_YEAR):
-                xbmcplugin.addSortMethod(self.handle, method)
+        if sort:  # Kodi's own "Sort by": the site's order first, then title, year and what the titles carry
+            methods = ['UNSORTED', 'LABEL_IGNORE_THE', 'VIDEO_YEAR']
+            methods += [name for name in ('VIDEO_RUNTIME', 'VIDEO_USER_RATING', 'VIDEO_RATING', 'DATE', 'LASTPLAYED', 'PLAYCOUNT')
+                        if name in self.sorts]
+            for name in methods:
+                method = getattr(xbmcplugin, 'SORT_METHOD_' + name, None)
+                if method is not None:
+                    xbmcplugin.addSortMethod(self.handle, method)
         xbmcplugin.endOfDirectory(self.handle, succeeded=succeeded, cacheToDisc=False)
 
     def message_item(self, label, plot, url, icon='DefaultIconInfo.png', folder=False):
@@ -112,57 +118,102 @@ class Plugin(object):
             target = build_url(action='list', id=entry['id'], name=entry['name'], count=entry['count'])
         return target, item, True
 
+    def load_all(self, route, name, count):
+        """Every entry of a list (kept for a while); None when cancelled."""
+        entries = overlay.cache_read('list_%s' % route)
+        if entries is not None:
+            return entries
+        entries, page = [], 1
+        progress = xbmcgui.DialogProgress()
+        progress.create(name, self.lang(30151))
+        try:
+            while True:
+                if progress.iscanceled():
+                    return None
+                progress.update(min(95, int(len(entries) * 100 / count)) if count else min(95, page * 2),
+                                '%s[CR]%d' % (self.lang(30151), len(entries)))
+                batch, more = list_page(route, page, 500)
+                entries += batch
+                if not more or not batch:
+                    break
+                page += 1
+                time.sleep(0.1)  # thousands of titles are many requests
+        finally:
+            progress.close()
+        overlay.cache_write('list_%s' % route, entries)
+        return entries
+
     def do_list(self):
         list_id = self.params.get('id')
         name = self.params.get('name', '')
-        page = max(1, to_int(self.params.get('page'), 1))
-        count = to_int(self.params.get('count'))
-        pages = (count + 49) // 50 if count else 0
         try:
-            entries, more = list_page(list_id, page)
+            entries = self.load_all(list_id, name, to_int(self.params.get('count')))
         except ApiError as exc:
             self.finish(self.error_items(exc), category=name)
             return
+        if entries is None:  # cancelled: stay where we were
+            xbmcplugin.endOfDirectory(self.handle, succeeded=False)
+            return
         index = library_index() if any(e['kind'] == 'title' for e in entries) else {}
-        items = [self.person_item(e) if e['kind'] == 'person' else self.title_item(e, index) for e in entries]
-        if more:
-            label = self.lang(30097) % (page + 1, pages) if pages > page else self.lang(30087) % (page + 1)
-            item = xbmcgui.ListItem('[B]%s[/B]' % label, offscreen=True)
-            item.setArt({'icon': 'DefaultFolderBack.png', 'thumb': 'DefaultFolderBack.png', 'fanart': self.fanart})
-            item.setProperty('SpecialSort', 'bottom')
-            items.append((build_url(action='list', id=list_id, name=name, count=count, page=page + 1), item, True))
+        info = overlay.load() if list_id in ('following', 'news') else None  # rating and lists beside each title
+        items = [self.person_item(e) if e['kind'] == 'person' else self.title_item(e, index, info) for e in entries]
         types = set(e['type'] for e in entries if e['kind'] == 'title')
         has_people = any(e['kind'] == 'person' for e in entries)
         if has_people and not types:
             content = 'actors'
-        elif types == {'movie'} and not has_people:
-            content = 'movies'
         elif types == {'series'} and not has_people:
             content = 'tvshows'
-        else:
-            content = 'videos'
+        else:  # movies, and mixed lists: the same view as Movies, so the skin shows the year the same way
+            content = 'movies'
         if not entries:
             items = [self.message_item(self.lang(30088), '', build_url(action='refresh'))]
-        category = name if page == 1 else '%s (%d/%s)' % (name, page, pages or '?')
-        self.finish(items, content=content, category=category, sort=True)
+        self.finish(items, content=content, category=name, sort=True)
 
-    def title_item(self, entry, index):
+    def title_item(self, entry, index, extra_info=None):
+        """extra_info (following lists, people): {'ratings': {imdb: n}, 'lists': {imdb: [names]}} to show beside the title."""
         imdb = valid_imdb(entry['id'])
         series = entry['type'] == 'series'
+        if extra_info is not None and not entry['rating']:
+            entry['rating'] = extra_info['ratings'].get(imdb, 0)
         label = entry['title']
         if entry['date']:  # "watched" list
             label += '  [COLOR gray](%s)[/COLOR]' % entry['date']
-        elif entry['rating']:  # "rated" list
-            label += '  [COLOR gold]★ %d[/COLOR]' % entry['rating']
         elif entry['release']:  # "following" lists
             label += '  [COLOR gray](%s)[/COLOR]' % entry['release']
-        extra = entry['date'] or ('★ %d' % entry['rating'] if entry['rating'] else entry['release'])
+        elif entry['roles']:  # a person's titles: Director, Actor...
+            label += '  [COLOR gray](%s)[/COLOR]' % ', '.join(entry['roles'])
+        if entry['rating']:
+            label += '  [COLOR gold]%s[/COLOR]' % (self.lang(30186) % entry['rating'])
+        if extra_info is not None:
+            if entry['watched']:
+                label += '  [COLOR green]%s[/COLOR]' % self.lang(30089)
+            names = extra_info['lists'].get(imdb) or []
+            if names:
+                label += '  [COLOR deepskyblue]%s: %s[/COLOR]' % (
+                    self.lang(30183), ', '.join(names) if len(names) <= 2 else '%d' % len(names))
+        extra = entry['date'] or (self.lang(30186) % entry['rating'] if entry['rating'] else entry['release'])
         item = xbmcgui.ListItem(label, label2=extra or entry['subtitle'], offscreen=True)
         tag = item.getVideoInfoTag()
         tag.setMediaType('tvshow' if series else 'movie')
         tag.setTitle(label)
         if entry['year']:
             tag.setYear(entry['year'])
+        if entry['runtime']:  # minutes, from the site: also for titles that are not in the library
+            tag.setDuration(entry['runtime'] * 60)
+            self.sorts.add('VIDEO_RUNTIME')
+        if entry['avg'] not in (None, '', 0):
+            try:
+                tag.setRating(float(entry['avg']))  # the site's average
+                self.sorts.add('VIDEO_RATING')
+            except (TypeError, ValueError):
+                pass
+        if entry['release']:
+            tag.setPremiered(entry['release'])
+            item.setDateTime('%sT00:00:00Z' % entry['release'])
+            self.sorts.add('DATE')
+        if entry['date'] and entry['date'] != '2000-01-01':
+            tag.setLastPlayed('%s 00:00:00' % entry['date'])
+            self.sorts.add('LASTPLAYED')
         if imdb:
             tag.setIMDBNumber(imdb)
             tag.setUniqueIDs({'imdb': imdb}, 'imdb')
@@ -171,6 +222,9 @@ class Plugin(object):
             entry['watched'] = True
         if entry['rating']:
             tag.setUserRating(entry['rating'])
+            self.sorts.add('VIDEO_USER_RATING')
+        if entry['watched']:
+            self.sorts.add('PLAYCOUNT')
         plot = []
         if entry['subtitle']:
             plot.append(entry['subtitle'])
@@ -198,6 +252,7 @@ class Plugin(object):
         menu = []
         if imdb:
             menu.append((self.lang(30071), 'RunPlugin(%s)' % build_url(action='rate', imdb=imdb, title=entry['title'])))
+            menu.append((self.lang(30183), 'RunPlugin(%s)' % build_url(action='lists', imdb=imdb, title=entry['title'])))
 
         if local:
             kind, dbid, path = local
@@ -212,6 +267,9 @@ class Plugin(object):
             url, folder = build_url(action='title', imdb=imdb, title=entry['title'], type=entry['type'],
                                     watched=int(entry['watched'])), False
             item.setProperty('IsPlayable', 'false')
+            if imdb:  # not in the library: Kodi cannot mark it, so the addon does
+                menu.append((self.lang(30078) if entry['watched'] else self.lang(30077),
+                             'RunPlugin(%s)' % build_url(action='watched', imdb=imdb, value=0 if entry['watched'] else 1)))
             if imdb and actions.tmdb_helper_installed():
                 menu.insert(0, (self.lang(30076), 'ActivateWindow(Videos,"%s",return)'
                                 % actions.tmdb_helper_details(imdb, entry['type'])))
@@ -230,7 +288,7 @@ class Plugin(object):
             search = 'plugin://%s/?%s' % (actions.TMDB_HELPER, urlencode({'info': 'search', 'tmdb_type': 'person',
                                                                           'query': entry['title']}))
             self.set_menu(item, [(self.lang(30099), 'ActivateWindow(Videos,"%s",return)' % search)])
-        return build_url(action='person', name=entry['title']), item, True
+        return build_url(action='person', name=entry['title'], id=entry['id']), item, True
 
     def do_people(self):
         name = self.params.get('name') or self.lang(30129)
@@ -249,7 +307,24 @@ class Plugin(object):
         self.finish(items, content='videos', category=name)
 
     def do_person(self):
+        """Every title of the person at the site, with watched, rating and lists; the library is the fallback."""
         name = self.params.get('name', '')
+        person_id = self.params.get('id', '')
+        titles, info = [], None
+        if person_id.startswith('nm'):
+            try:
+                titles, memberships = person_titles(person_id)
+                info = {'ratings': dict((t['id'], t['rating']) for t in titles if t['rating']), 'lists': memberships}
+            except ApiError as exc:
+                self.finish(self.error_items(exc), category=name)
+                return
+        if titles:
+            index = library_index()
+            items = [self.title_item(t, index, info) for t in titles]
+            types = set(t['type'] for t in titles)
+            content = 'tvshows' if types == {'series'} else 'movies'
+            self.finish(items, content=content, category=name, sort=True)
+            return
         actor = {'actor': name}
         movies = (jsonrpc('VideoLibrary.GetMovies', {'filter': actor, 'properties': ['title', 'year', 'art', 'file', 'playcount']}) or {}).get('movies', [])
         shows = (jsonrpc('VideoLibrary.GetTVShows', {'filter': actor, 'properties': ['title', 'year', 'art', 'playcount']}) or {}).get('tvshows', [])
@@ -291,6 +366,11 @@ class Plugin(object):
     def do_rate(self):
         imdb = valid_imdb(self.params.get('imdb'))
         if imdb and actions.rate_dialog(imdb, self.params.get('title', '')):
+            xbmc.executebuiltin('Container.Refresh')
+
+    def do_lists(self):
+        imdb = valid_imdb(self.params.get('imdb'))
+        if imdb and actions.lists_dialog(imdb, self.params.get('title', '')):
             xbmc.executebuiltin('Container.Refresh')
 
     def do_watched(self):

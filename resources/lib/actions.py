@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 import xbmc
 import xbmcgui
 
-from .starapi import ApiError, get_addon, has_key, rate, rating_of, set_watched, to_int
+from .starapi import ApiError, get_addon, has_key, list_add, list_remove, rate, rating_of, set_watched, title_lists, to_int
 
 TMDB_HELPER = 'plugin.video.themoviedb.helper'
 
@@ -61,6 +61,48 @@ def rate_dialog(imdb_id, title, current=0):
         return False
     notify(_lang(30072) % values[choice] if values[choice] else _lang(30073))
     return True
+
+
+def lists_dialog(imdb_id, title):
+    """All the lists, those the title belongs to ticked: ticking adds it, unticking removes it."""
+    if not ensure_key():
+        return False
+    try:
+        lists = title_lists(imdb_id)
+    except ApiError as exc:
+        report_error(exc)
+        return False
+    if not lists:
+        notify(_lang(30085), error=True)
+        return False
+    # rows: the personal library (Movies, Shows) under its own subtitle, then the other lists
+    rows = []
+    for heading, group in ((30185, [i for i in lists if i['library']]), (30140, [i for i in lists if not i['library']])):
+        if group:
+            rows.append(heading)  # subtitle (a string id): shown, never changes anything
+            rows += group
+    names = [('[COLOR gray]- %s -[/COLOR]' % _lang(row).upper()) if isinstance(row, int) else row['name'] for row in rows]
+    before = [i for i, row in enumerate(rows) if isinstance(row, dict) and row['contains']]
+    chosen = xbmcgui.Dialog().multiselect('%s - %s' % (_lang(30183), title), names, preselect=before)
+    if chosen is None:
+        return False
+    added = [rows[i] for i in chosen if isinstance(rows[i], dict) and i not in before]
+    removed = [rows[i] for i in before if i not in chosen]
+    done = {list_add: 0, list_remove: 0}
+    failed = 0
+    for item, call in [(item, list_add) for item in added] + [(item, list_remove) for item in removed]:
+        try:
+            call(item['id'], imdb_id)
+            done[call] += 1
+        except ApiError as exc:
+            if exc.unauthorized:
+                report_error(exc)
+                return False
+            failed += 1
+    if added or removed:
+        message = _lang(30184) % (done[list_add], done[list_remove])
+        notify(message if not failed else '%s - %s' % (message, _lang(30115) % failed), error=bool(failed))
+    return bool(done[list_add] or done[list_remove])
 
 
 def watched_action(imdb_id, watched):
