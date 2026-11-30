@@ -121,7 +121,8 @@ class Plugin(object):
     def load_all(self, route, name, count):
         """Every entry of a list (kept for a while); None when cancelled."""
         entries = overlay.cache_read('list_%s' % route)
-        if entries is not None:
+        # the count of the menu is read fresh: when the site has more (or fewer) titles than the kept copy, read again
+        if entries is not None and (not count or route in ('following', 'news') or len(entries) == count):
             return entries
         entries, page = [], 1
         progress = xbmcgui.DialogProgress()
