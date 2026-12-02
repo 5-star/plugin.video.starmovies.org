@@ -9,9 +9,14 @@ import xbmcgui
 import xbmcplugin
 import xbmcvfs
 
-from . import actions, overlay
-from .starapi import (ADDON_ID, ApiError, account_name, following_people, get_addon, has_key, jsonrpc, library_index, list_page,
+from . import actions, libindex, overlay
+from .starapi import (ADDON_ID, ApiError, account_name, following_people, get_addon, has_key, jsonrpc, list_page,
                       library_menu, me, person_titles, to_int, valid_imdb)
+
+
+# Every list of titles and people is declared as generic videos. Kodi keeps its "unwatched only" filter per
+# content type, so 'movies' / 'tvshows' / 'actors' would share it with the library views.
+VIDEO_CONTENT = 'videos'
 
 
 def build_url(**query):
@@ -129,17 +134,9 @@ class Plugin(object):
         except ApiError as exc:
             self.finish(self.error_items(exc), category=name)
             return
-        index = library_index() if any(e['kind'] == 'title' for e in entries) else {}
+        index = libindex.lookup([valid_imdb(e['id']) for e in entries if e['kind'] == 'title'])
         info = overlay.load() if list_id in ('following', 'news') else None  # rating and lists beside each title
         items = [self.person_item(e) if e['kind'] == 'person' else self.title_item(e, index, info) for e in entries]
-        types = set(e['type'] for e in entries if e['kind'] == 'title')
-        has_people = any(e['kind'] == 'person' for e in entries)
-        if has_people and not types:
-            content = 'actors'
-        elif types == {'series'} and not has_people:
-            content = 'tvshows'
-        else:  # movies, and mixed lists: the same view as Movies, so the skin shows the year the same way
-            content = 'movies'
         if more:
             label = self.lang(30097) % (page + 1, pages) if pages > page else self.lang(30087) % (page + 1)
             item = xbmcgui.ListItem('[B]%s[/B]' % label, offscreen=True)
@@ -149,7 +146,7 @@ class Plugin(object):
         if not entries:
             items = [self.message_item(self.lang(30088), '', build_url(action='refresh'))]
         category = name if page == 1 else '%s (%d/%s)' % (name, page, pages or '?')
-        self.finish(items, content=content, category=category, sort=True, standard_sort=True)
+        self.finish(items, content=VIDEO_CONTENT, category=category, sort=True, standard_sort=True)
 
     def title_item(self, entry, index, extra_info=None):
         """extra_info (following lists, people): {'ratings': {imdb: n}, 'lists': {imdb: [names]}} to show beside the title."""
@@ -286,7 +283,7 @@ class Plugin(object):
         items = [(build_url(action='list', id='news', name=self.lang(30128)), news, True),
                  (build_url(action='list', id='following', name=name), item, True)]
         items += [self.person_item(p) for p in people]
-        self.finish(items, content='videos', category=name)
+        self.finish(items, content=VIDEO_CONTENT, category=name)
 
     def do_person(self):
         """Every title of the person at the site, with watched, rating and lists; the library is the fallback."""
@@ -301,11 +298,9 @@ class Plugin(object):
                 self.finish(self.error_items(exc), category=name)
                 return
         if titles:
-            index = library_index()
+            index = libindex.lookup([valid_imdb(t['id']) for t in titles])
             items = [self.title_item(t, index, info) for t in titles]
-            types = set(t['type'] for t in titles)
-            content = 'tvshows' if types == {'series'} else 'movies'
-            self.finish(items, content=content, category=name, sort=True)
+            self.finish(items, content=VIDEO_CONTENT, category=name, sort=True)
             return
         actor = {'actor': name}
         movies = (jsonrpc('VideoLibrary.GetMovies', {'filter': actor, 'properties': ['title', 'year', 'art', 'file', 'playcount']}) or {}).get('movies', [])
@@ -333,7 +328,7 @@ class Plugin(object):
             items.append(('videodb://tvshows/titles/%d/' % show['tvshowid'], item, True))
         if not items:
             items = [self.message_item(self.lang(30094) % name, '', build_url(action='noop'))]
-        self.finish(items, content='movies' if movies and not shows else 'videos', category=name, sort=True)
+        self.finish(items, content=VIDEO_CONTENT, category=name, sort=True)
 
     # -- actions --------------------------------------------------------------
     def do_title(self):

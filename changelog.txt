@@ -1,3 +1,4 @@
+[B]7.0.2[/B] - Pages open faster (the Kodi library is read once into a local database and rebuilt only when it changes); lists are shown as videos so the "unwatched only" filter is not shared with the library
 [B]7.0.1[/B] - Lists load 50 titles at a time again (Next page), with the standard sorting: the site's order, title and year
 [B]7.0.0[/B] - Rewritten for Kodi 20+ with the new StarMovies API: connect with a code or API key, menu from the site, whole lists with Kodi sorting, people you follow, rate / watched / lists from every title, automatic updates, two-way synchronise
 [B]6.1.0[/B] - Kodi 20
