@@ -2,7 +2,6 @@
 """Star Movies plugin: browse your www.starmovies.org lists inside Kodi."""
 import os
 import sys
-import time
 from urllib.parse import parse_qsl, urlencode
 
 import xbmc
@@ -44,15 +43,16 @@ class Plugin(object):
         handler = getattr(self, 'do_' + action, None) or self.do_root
         handler()
 
-    def finish(self, items, content='files', category=None, sort=False, succeeded=True):
+    def finish(self, items, content='files', category=None, sort=False, succeeded=True, standard_sort=False):
         if category:
             xbmcplugin.setPluginCategory(self.handle, category)
         xbmcplugin.setContent(self.handle, content)
         xbmcplugin.addDirectoryItems(self.handle, items, len(items))
         if sort:  # Kodi's own "Sort by": the site's order first, then title, year and what the titles carry
             methods = ['UNSORTED', 'LABEL_IGNORE_THE', 'VIDEO_YEAR']
-            methods += [name for name in ('VIDEO_RUNTIME', 'VIDEO_USER_RATING', 'VIDEO_RATING', 'DATE', 'LASTPLAYED', 'PLAYCOUNT')
-                        if name in self.sorts]
+            if not standard_sort:  # the other ways only make sense when the whole list is on screen
+                methods += [name for name in ('VIDEO_RUNTIME', 'VIDEO_USER_RATING', 'VIDEO_RATING', 'DATE', 'LASTPLAYED', 'PLAYCOUNT')
+                            if name in self.sorts]
             for name in methods:
                 method = getattr(xbmcplugin, 'SORT_METHOD_' + name, None)
                 if method is not None:
@@ -118,42 +118,16 @@ class Plugin(object):
             target = build_url(action='list', id=entry['id'], name=entry['name'], count=entry['count'])
         return target, item, True
 
-    def load_all(self, route, name, count):
-        """Every entry of a list (kept for a while); None when cancelled."""
-        entries = overlay.cache_read('list_%s' % route)
-        # the count of the menu is read fresh: when the site has more (or fewer) titles than the kept copy, read again
-        if entries is not None and (not count or route in ('following', 'news') or len(entries) == count):
-            return entries
-        entries, page = [], 1
-        progress = xbmcgui.DialogProgress()
-        progress.create(name, self.lang(30151))
-        try:
-            while True:
-                if progress.iscanceled():
-                    return None
-                progress.update(min(95, int(len(entries) * 100 / count)) if count else min(95, page * 2),
-                                '%s[CR]%d' % (self.lang(30151), len(entries)))
-                batch, more = list_page(route, page, 500)
-                entries += batch
-                if not more or not batch:
-                    break
-                page += 1
-                time.sleep(0.1)  # thousands of titles are many requests
-        finally:
-            progress.close()
-        overlay.cache_write('list_%s' % route, entries)
-        return entries
-
     def do_list(self):
         list_id = self.params.get('id')
         name = self.params.get('name', '')
+        page = max(1, to_int(self.params.get('page'), 1))
+        count = to_int(self.params.get('count'))
+        pages = (count + 49) // 50 if count else 0
         try:
-            entries = self.load_all(list_id, name, to_int(self.params.get('count')))
+            entries, more = list_page(list_id, page)  # 50 titles per page, in the site's order
         except ApiError as exc:
             self.finish(self.error_items(exc), category=name)
-            return
-        if entries is None:  # cancelled: stay where we were
-            xbmcplugin.endOfDirectory(self.handle, succeeded=False)
             return
         index = library_index() if any(e['kind'] == 'title' for e in entries) else {}
         info = overlay.load() if list_id in ('following', 'news') else None  # rating and lists beside each title
@@ -166,9 +140,16 @@ class Plugin(object):
             content = 'tvshows'
         else:  # movies, and mixed lists: the same view as Movies, so the skin shows the year the same way
             content = 'movies'
+        if more:
+            label = self.lang(30097) % (page + 1, pages) if pages > page else self.lang(30087) % (page + 1)
+            item = xbmcgui.ListItem('[B]%s[/B]' % label, offscreen=True)
+            item.setArt({'icon': 'DefaultFolderBack.png', 'thumb': 'DefaultFolderBack.png', 'fanart': self.fanart})
+            item.setProperty('SpecialSort', 'bottom')
+            items.append((build_url(action='list', id=list_id, name=name, count=count, page=page + 1), item, True))
         if not entries:
             items = [self.message_item(self.lang(30088), '', build_url(action='refresh'))]
-        self.finish(items, content=content, category=name, sort=True)
+        category = name if page == 1 else '%s (%d/%s)' % (name, page, pages or '?')
+        self.finish(items, content=content, category=category, sort=True, standard_sort=True)
 
     def title_item(self, entry, index, extra_info=None):
         """extra_info (following lists, people): {'ratings': {imdb: n}, 'lists': {imdb: [names]}} to show beside the title."""
