@@ -72,6 +72,7 @@ Installation
 
 Release history
 ---------------
+7.0.2 - Pages open faster (the Kodi library is read once into a local database, rebuilt only when it changes); lists are shown as videos, so Kodi's "unwatched only" filter is not shared with the library<br />
 7.0.1 - Lists load 50 titles at a time again (Next page), with the standard sorting (the site's order, title and year)<br />
 7.0.0 - Rewritten for Kodi 20+ with the new StarMovies API: connect with a code (www.starmovies.org/link) or API key,
         menu from the site (Watched, Rated, Following, your lists) with pages, library playback, TMDb Helper for the
