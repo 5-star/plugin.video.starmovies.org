@@ -462,3 +462,7 @@ msgstr ""
 msgctxt "#30186"
 msgid "Rating %d"
 msgstr ""
+
+msgctxt "#30187"
+msgid "Play in Umbrella"
+msgstr ""

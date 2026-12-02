@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """Rating / watched actions shared by the lists and the library context menu."""
-import time
 from urllib.parse import urlencode
 
 import xbmc
 import xbmcgui
 
-from .starapi import ApiError, get_addon, has_key, list_add, list_remove, rate, rating_of, set_watched, title_lists, to_int
+from .starapi import ApiError, get_addon, has_key, list_add, list_remove, rate, rating_of, title_lists, to_int
 
 TMDB_HELPER = 'plugin.video.themoviedb.helper'
+UMBRELLA = 'plugin.video.umbrella'
 
 
 def _lang(string_id):
@@ -105,18 +105,6 @@ def lists_dialog(imdb_id, title):
     return bool(done[list_add] or done[list_remove])
 
 
-def watched_action(imdb_id, watched):
-    if not ensure_key():
-        return False
-    try:
-        set_watched(imdb_id, watched, time.strftime('%Y-%m-%d') if watched else None)
-    except ApiError as exc:
-        report_error(exc)
-        return False
-    notify(_lang(30074) if watched else _lang(30075))
-    return True
-
-
 def tmdb_helper_installed():
     return xbmc.getCondVisibility('System.AddonIsEnabled(%s)' % TMDB_HELPER)
 
@@ -128,17 +116,30 @@ def tmdb_helper_details(imdb_id, media_type):
     return 'plugin://%s/?%s' % (TMDB_HELPER, query)
 
 
-def title_menu(imdb_id, title, media_type, watched, current_rating=0):
+def umbrella_installed():
+    return xbmc.getCondVisibility('System.AddonIsEnabled(%s)' % UMBRELLA)
+
+
+def umbrella_play(imdb_id, title, year=0):
+    """Umbrella's own play url for a movie (it looks the sources up from the title, year and imdb id)."""
+    query = {'action': 'play', 'title': title, 'imdb': imdb_id}
+    if year:
+        query['year'] = year
+    return 'plugin://%s/?%s' % (UMBRELLA, urlencode(query))
+
+
+def title_menu(imdb_id, title, media_type, watched, current_rating=0, year=0):
     """Actions dialog for a title that is not in the Kodi library."""
     labels, handlers = [], []
     if tmdb_helper_installed():
         labels.append(_lang(30076))
         handlers.append(lambda: xbmc.executebuiltin('ActivateWindow(Videos,"%s",return)'
                                                     % tmdb_helper_details(imdb_id, media_type)))
+    if media_type != 'series' and umbrella_installed():
+        labels.append(_lang(30187))
+        handlers.append(lambda: xbmc.executebuiltin('RunPlugin(%s)' % umbrella_play(imdb_id, title, year)) or False)
     labels.append(_lang(30071))
     handlers.append(lambda: rate_dialog(imdb_id, title, current_rating))
-    labels.append(_lang(30078) if watched else _lang(30077))
-    handlers.append(lambda: watched_action(imdb_id, not watched))
     choice = xbmcgui.Dialog().contextmenu(labels)
     if choice < 0:
         return False
