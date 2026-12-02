@@ -427,18 +427,3 @@ def imdb_of(item):
     """imdb id of a JSON-RPC library item (uniqueid.imdb or imdbnumber)."""
     return valid_imdb((item.get('uniqueid') or {}).get('imdb')) or valid_imdb(item.get('imdbnumber'))
 
-
-def library_index():
-    """{imdb id: ('movie'|'tvshow', dbid, file)} of the Kodi video library."""
-    index = {}
-    movies = (jsonrpc('VideoLibrary.GetMovies', {'properties': ['uniqueid', 'imdbnumber', 'file']}) or {}).get('movies', [])
-    for movie in movies:
-        imdb = imdb_of(movie)
-        if imdb:
-            index[imdb] = ('movie', movie['movieid'], movie.get('file', ''))
-    shows = (jsonrpc('VideoLibrary.GetTVShows', {'properties': ['uniqueid', 'imdbnumber', 'file']}) or {}).get('tvshows', [])
-    for show in shows:
-        imdb = imdb_of(show)
-        if imdb:
-            index.setdefault(imdb, ('tvshow', show['tvshowid'], show.get('file', '')))
-    return index

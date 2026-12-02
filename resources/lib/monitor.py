@@ -12,10 +12,14 @@ import time
 import xbmc
 import xbmcgui
 
+from . import libindex
 from .starapi import (ApiError, get_addon, has_key, imdb_of, is_muted, jsonrpc, log, set_watched, setting_bool,
                       to_int, valid_imdb)
 
 WATCHED_RATIO = 0.8
+LIBRARY_CHANGES = ('VideoLibrary.OnScanFinished', 'VideoLibrary.OnCleanFinished', 'VideoLibrary.OnRemove')
+REBUILD_DELAY = 20  # seconds without further changes before the library copy is rebuilt
+STARTUP_DELAY = 30  # seconds after Kodi starts, when its JSON-RPC is ready
 DETAILS = {'movie': ('VideoLibrary.GetMovieDetails', 'movieid', 'moviedetails'),
            'episode': ('VideoLibrary.GetEpisodeDetails', 'episodeid', 'episodedetails')}
 # library item types followed when changed by hand; episodes and seasons are reported as their TV show
@@ -57,10 +61,19 @@ class LibraryMonitor(xbmc.Monitor):
 
     def __init__(self):
         super(LibraryMonitor, self).__init__()
+        self._rebuild_timer = None
         self._queue = queue.Queue()
         threading.Thread(target=self._worker, daemon=True).start()
 
     def onNotification(self, sender, method, data):
+        if method in LIBRARY_CHANGES:  # the local copy of the library is rebuilt once things settle
+            libindex.mark_dirty()
+            if self._rebuild_timer:
+                self._rebuild_timer.cancel()
+            self._rebuild_timer = threading.Timer(REBUILD_DELAY, libindex.refresh)
+            self._rebuild_timer.daemon = True
+            self._rebuild_timer.start()
+            return
         if method != 'VideoLibrary.OnUpdate' or is_muted():
             return
         try:
@@ -195,6 +208,9 @@ def run():
     monitor = LibraryMonitor()
     tracker = WatchTracker()
     log('Service started', xbmc.LOGINFO)
+    startup = threading.Timer(STARTUP_DELAY, libindex.refresh)  # the first page then finds the library copy ready
+    startup.daemon = True
+    startup.start()
     while not monitor.abortRequested():
         tracker.update_position()
         if monitor.waitForAbort(1):
