@@ -462,3 +462,7 @@ msgstr "Biblioteca pessoal"
 msgctxt "#30186"
 msgid "Rating %d"
 msgstr "Nota %d"
+
+msgctxt "#30187"
+msgid "Play in Umbrella"
+msgstr "Ver no Umbrella"

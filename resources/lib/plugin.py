@@ -244,11 +244,10 @@ class Plugin(object):
                 url, folder = 'videodb://tvshows/titles/%d/' % dbid, True
         else:
             url, folder = build_url(action='title', imdb=imdb, title=entry['title'], type=entry['type'],
-                                    watched=int(entry['watched'])), False
+                                    watched=int(entry['watched']), year=entry['year'] or ''), False
             item.setProperty('IsPlayable', 'false')
-            if imdb:  # not in the library: Kodi cannot mark it, so the addon does
-                menu.append((self.lang(30078) if entry['watched'] else self.lang(30077),
-                             'RunPlugin(%s)' % build_url(action='watched', imdb=imdb, value=0 if entry['watched'] else 1)))
+            if imdb and not series and actions.umbrella_installed():
+                menu.insert(0, (self.lang(30187), 'RunPlugin(%s)' % actions.umbrella_play(imdb, entry['title'], entry['year'])))
             if imdb and actions.tmdb_helper_installed():
                 menu.insert(0, (self.lang(30076), 'ActivateWindow(Videos,"%s",return)'
                                 % actions.tmdb_helper_details(imdb, entry['type'])))
@@ -337,7 +336,7 @@ class Plugin(object):
             actions.notify(self.lang(30095), error=True)
             return
         if actions.title_menu(imdb, self.params.get('title', ''), self.params.get('type', 'movie'),
-                              self.params.get('watched') == '1'):
+                              self.params.get('watched') == '1', year=to_int(self.params.get('year'))):
             xbmc.executebuiltin('Container.Refresh')
 
     def do_rate(self):
@@ -348,11 +347,6 @@ class Plugin(object):
     def do_lists(self):
         imdb = valid_imdb(self.params.get('imdb'))
         if imdb and actions.lists_dialog(imdb, self.params.get('title', '')):
-            xbmc.executebuiltin('Container.Refresh')
-
-    def do_watched(self):
-        imdb = valid_imdb(self.params.get('imdb'))
-        if imdb and actions.watched_action(imdb, self.params.get('value') == '1'):
             xbmc.executebuiltin('Container.Refresh')
 
     def do_settings(self):
