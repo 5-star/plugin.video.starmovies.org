@@ -247,7 +247,7 @@ class Plugin(object):
                                     watched=int(entry['watched']), year=entry['year'] or ''), False
             item.setProperty('IsPlayable', 'false')
             if imdb and not series and actions.umbrella_installed():
-                menu.insert(0, (self.lang(30187), 'RunPlugin(%s)' % actions.umbrella_play(imdb, entry['title'], entry['year'])))
+                menu.insert(0, (self.lang(30187), 'PlayMedia("%s")' % actions.umbrella_play(imdb, entry['title'], entry['year'])))
             if imdb and actions.tmdb_helper_installed():
                 menu.insert(0, (self.lang(30076), 'ActivateWindow(Videos,"%s",return)'
                                 % actions.tmdb_helper_details(imdb, entry['type'])))
