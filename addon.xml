@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.starmovies.org" name="Star Movies" version="7.1.1" provider-name="Luis Rodrigues">
+<addon id="plugin.video.starmovies.org" name="Star Movies" version="7.1.2" provider-name="Luis Rodrigues">
 	<requires>
 		<import addon="xbmc.python" version="3.0.1"/>
 	</requires>
@@ -30,7 +30,10 @@
 		<license>GPL-3.0-only</license>
 		<website>https://www.starmovies.org</website>
 		<source>https://github.com/5-star/plugin.video.starmovies.org</source>
-		<news>7.1.1
+		<news>7.1.2
+- "Play in Umbrella" now starts the movie with Umbrella's own play call (the stream chosen in its dialog plays)
+
+7.1.1
 - New context entry "Play in Umbrella" on movies that are not in the library (when Umbrella is installed)
 - The addon's own "Mark as watched / unwatched" entries are gone: use the standard Kodi mark
 

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Rating / watched actions shared by the lists and the library context menu."""
+import json
 from urllib.parse import urlencode
 
 import xbmc
@@ -121,10 +122,14 @@ def umbrella_installed():
 
 
 def umbrella_play(imdb_id, title, year=0):
-    """Umbrella's own play url for a movie (it looks the sources up from the title, year and imdb id)."""
-    query = {'action': 'play', 'title': title, 'imdb': imdb_id}
+    """The url Umbrella itself plays a movie with (the one TMDb Helper uses): started with PlayMedia, because
+    action=play only works inside a directory listing and the stream chosen in its dialog never starts."""
+    meta = {'imdb': imdb_id, 'imdbnumber': imdb_id, 'mediatype': 'movie', 'title': title}
+    query = {'action': 'play_Item', 'title': title, 'imdb': imdb_id}
     if year:
         query['year'] = year
+        meta['year'] = str(year)
+    query['meta'] = json.dumps(meta)
     return 'plugin://%s/?%s' % (UMBRELLA, urlencode(query))
 
 
@@ -137,7 +142,7 @@ def title_menu(imdb_id, title, media_type, watched, current_rating=0, year=0):
                                                     % tmdb_helper_details(imdb_id, media_type)))
     if media_type != 'series' and umbrella_installed():
         labels.append(_lang(30187))
-        handlers.append(lambda: xbmc.executebuiltin('RunPlugin(%s)' % umbrella_play(imdb_id, title, year)) or False)
+        handlers.append(lambda: xbmc.executebuiltin('PlayMedia("%s")' % umbrella_play(imdb_id, title, year)) or False)
     labels.append(_lang(30071))
     handlers.append(lambda: rate_dialog(imdb_id, title, current_rating))
     choice = xbmcgui.Dialog().contextmenu(labels)
