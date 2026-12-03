@@ -134,6 +134,11 @@ class Plugin(object):
         except ApiError as exc:
             self.finish(self.error_items(exc), category=name)
             return
+        if list_id in ('following', 'news'):  # newest first (this page): by release date, else by year
+            people = [e for e in entries if e['kind'] != 'title']
+            titles = sorted((e for e in entries if e['kind'] == 'title'),
+                            key=lambda e: (e['release'] or ('%04d-00-00' % e['year'] if e['year'] else '')), reverse=True)
+            entries = people + titles
         index = libindex.lookup([valid_imdb(e['id']) for e in entries if e['kind'] == 'title'])
         info = overlay.load() if list_id in ('following', 'news') else None  # rating and lists beside each title
         items = [self.person_item(e) if e['kind'] == 'person' else self.title_item(e, index, info) for e in entries]
@@ -157,8 +162,8 @@ class Plugin(object):
         label = entry['title']
         if entry['date']:  # "watched" list
             label += '  [COLOR gray](%s)[/COLOR]' % entry['date']
-        elif entry['release']:  # "following" lists
-            label += '  [COLOR gray](%s)[/COLOR]' % entry['release']
+        elif entry['release'] or (extra_info is not None and entry['year']):  # "following" lists: the year
+            label += '  [COLOR gray](%s)[/COLOR]' % (entry['year'] or entry['release'][:4])
         elif entry['roles']:  # a person's titles: Director, Actor...
             label += '  [COLOR gray](%s)[/COLOR]' % ', '.join(entry['roles'])
         if entry['rating']:
