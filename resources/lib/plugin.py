@@ -10,7 +10,7 @@ import xbmcplugin
 import xbmcvfs
 
 from . import actions, libindex, overlay
-from .starapi import (ADDON_ID, ApiError, account_name, following_people, get_addon, has_key, jsonrpc, list_page,
+from .starapi import (ADDON_ID, ApiError, account_name, episode_label, following_people, get_addon, has_key, jsonrpc, list_page,
                       library_menu, me, person_titles, to_int, valid_imdb)
 
 
@@ -165,8 +165,9 @@ class Plugin(object):
         if extra_info is not None and not entry['rating']:
             entry['rating'] = extra_info['ratings'].get(imdb, 0)
         label = entry['title']
-        if entry['date']:  # "watched" list
-            label += '  [COLOR gray](%s)[/COLOR]' % entry['date']
+        if entry['date']:  # "watched" list; a TV show with its furthest episode watched
+            label += '  [COLOR gray](%s)[/COLOR]' % ' · '.join(
+                p for p in (entry['date'], episode_label(entry.get('season'), entry.get('episode'))) if p)
         elif entry['release'] or (extra_info is not None and entry['year']):  # "following" lists: the year
             label += '  [COLOR gray](%s)[/COLOR]' % (entry['year'] or entry['release'][:4])
         elif entry['roles']:  # a person's titles: Director, Actor...
