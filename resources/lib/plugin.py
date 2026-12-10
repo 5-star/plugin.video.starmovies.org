@@ -105,6 +105,11 @@ class Plugin(object):
                 items.append(self.menu_item(entry, smart))
         if not items:
             items = [self.message_item(self.lang(30085), self.lang(30086), build_url(action='refresh'))]
+        # the add-on's settings, last
+        settings = xbmcgui.ListItem(self.lang(30084), offscreen=True)
+        settings.setArt({'icon': 'DefaultAddonProgram.png', 'thumb': 'DefaultAddonProgram.png', 'fanart': self.fanart})
+        settings.setProperty('IsPlayable', 'false')
+        items.append((build_url(action='settings'), settings, False))
         self.finish(items, category=name)
 
     def menu_item(self, entry, smart):
