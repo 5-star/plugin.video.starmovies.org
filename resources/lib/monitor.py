@@ -3,6 +3,8 @@
 
 - movies and episodes played to at least WATCHED_RATIO (library or any addon that provides an imdb id)
 - library items marked watched / unwatched by hand in Kodi (VideoLibrary.OnUpdate)
+A TV show is sent with its furthest watched episode (season / episode): the site keeps the furthest one, by season and
+episode, not the last one watched.
 """
 import json
 import queue
@@ -13,8 +15,8 @@ import xbmc
 import xbmcgui
 
 from . import libindex
-from .starapi import (ApiError, get_addon, has_key, imdb_of, is_muted, jsonrpc, log, set_watched, setting_bool,
-                      to_int, valid_imdb)
+from .starapi import (ApiError, episode_label, furthest_episodes, get_addon, has_key, imdb_of, is_muted, jsonrpc, log,
+                      set_watched, setting_bool, to_int, valid_imdb)
 
 WATCHED_RATIO = 0.8
 LIBRARY_CHANGES = ('VideoLibrary.OnScanFinished', 'VideoLibrary.OnCleanFinished', 'VideoLibrary.OnRemove')
@@ -29,30 +31,34 @@ LIBRARY_TYPES = {'movie': DETAILS['movie'], 'episode': DETAILS['episode'],
 
 
 DEDUPE_SECONDS = 120
-_sent = {}  # imdb -> (watched, time): playing to the end also fires VideoLibrary.OnUpdate, send once
+_sent = {}  # (imdb, season, episode) -> (watched, time): playing to the end also fires VideoLibrary.OnUpdate, send once
 _sent_lock = threading.Lock()
 
 
 def send_watched(info, watched=True):
+    """info: imdb, title and, for an episode of a TV show, the show's imdb with season / episode."""
     addon = get_addon()
     now = time.time()
+    season, episode = to_int(info.get('season')), to_int(info.get('episode'))
+    key = (info['imdb'], season, episode)
     with _sent_lock:
-        last = _sent.get(info['imdb'])
+        last = _sent.get(key)
         if last and last[0] == watched and now - last[1] < DEDUPE_SECONDS:
             return
-        _sent[info['imdb']] = (watched, now)
+        _sent[key] = (watched, now)
+    title = ('%s %s' % (info['title'], episode_label(season, episode))).strip() if watched else info['title']
     try:
-        set_watched(info['imdb'], watched, time.strftime('%Y-%m-%d') if watched else None)
+        set_watched(info['imdb'], watched, time.strftime('%Y-%m-%d') if watched else None, season, episode)
     except ApiError as exc:
         with _sent_lock:
-            _sent.pop(info['imdb'], None)
-        log('Could not mark "%s" (%s) as %s: %s' % (info['title'], info['imdb'],
+            _sent.pop(key, None)
+        log('Could not mark "%s" (%s) as %s: %s' % (title, info['imdb'],
                                                      'watched' if watched else 'unwatched', exc), xbmc.LOGWARNING)
         return
-    log('Marked as %s: %s (%s)' % ('watched' if watched else 'unwatched', info['title'], info['imdb']), xbmc.LOGINFO)
+    log('Marked as %s: %s (%s)' % ('watched' if watched else 'unwatched', title, info['imdb']), xbmc.LOGINFO)
     if setting_bool(addon, 'watch_notify', True):
         xbmcgui.Dialog().notification(addon.getAddonInfo('name'),
-                                      addon.getLocalizedString(30100 if watched else 30141) % info['title'],
+                                      addon.getLocalizedString(30100 if watched else 30141) % title,
                                       addon.getAddonInfo('icon'), 3000, False)
 
 
@@ -105,23 +111,32 @@ class LibraryMonitor(xbmc.Monitor):
         if not setting_bool(addon, 'watch_movies' if media_type == 'movie' else 'watch_tv', True):
             return
         method, key, result = LIBRARY_TYPES[media_type]
-        props = ['title', 'uniqueid', 'imdbnumber'] if media_type in ('movie', 'tvshow') else ['title', 'tvshowid']
-        details = (jsonrpc(method, {key: dbid, 'properties': props}) or {}).get(result) or {}
-        if media_type in ('episode', 'season'):
-            # the site tracks the series, not its episodes: report the series, watched once all of it is watched
+        if media_type == 'movie':
+            details = (jsonrpc(method, {key: dbid, 'properties': ['title', 'uniqueid', 'imdbnumber']}) or {}).get(result) or {}
+            imdb = imdb_of(details)
+            if imdb:
+                send_watched({'imdb': imdb, 'title': details.get('title') or imdb}, watched)
+            return
+        # the site keeps one line per TV show with its furthest watched episode
+        if media_type == 'tvshow':
+            show_id = dbid
+        else:
+            details = (jsonrpc(method, {key: dbid, 'properties': ['tvshowid']}) or {}).get(result) or {}
             show_id = to_int(details.get('tvshowid'), -1)
-            if show_id < 0:
-                return
-            details = (jsonrpc('VideoLibrary.GetTVShowDetails',
-                               {'tvshowid': show_id, 'properties': ['title', 'uniqueid', 'imdbnumber', 'playcount']})
-                       or {}).get('tvshowdetails') or {}
-            show_watched = to_int(details.get('playcount')) > 0
-            if watched and not show_watched:
-                return  # one more episode watched, the series is not finished yet
-            watched = show_watched if watched else False
-        imdb = imdb_of(details)
-        if imdb:
-            send_watched({'imdb': imdb, 'title': details.get('title') or imdb}, watched)
+        if show_id < 0:
+            return
+        show = (jsonrpc('VideoLibrary.GetTVShowDetails', {'tvshowid': show_id, 'properties': ['title', 'uniqueid', 'imdbnumber']})
+                or {}).get('tvshowdetails') or {}
+        imdb = imdb_of(show)
+        if not imdb:
+            return
+        furthest = furthest_episodes(show_id).get(show_id)
+        info = {'imdb': imdb, 'title': show.get('title') or imdb}
+        if watched and furthest:
+            info['season'], info['episode'] = furthest
+            send_watched(info, True)
+        elif not watched and not furthest:  # nothing of it is watched any more
+            send_watched(info, False)
 
 
 class WatchTracker(xbmc.Player):
@@ -195,13 +210,20 @@ class WatchTracker(xbmc.Player):
             method, key, result = DETAILS[media_type]
             details = (jsonrpc(method, {key: dbid, 'properties': ['uniqueid', 'imdbnumber']}) or {}).get(result) or {}
             imdb = imdb_of(details)
+        title = tag.getTitle() or xbmc.getInfoLabel('Player.Title')
+        info = {'position': 0.0, 'duration': float(to_int(tag.getDuration()))}
+        if not imdb and media_type == 'episode':  # an addon's episode: its TV show, with the season / episode
+            imdb = valid_imdb(tag.getUniqueID('tvshow.imdb'))
+            if imdb and tag.getEpisode() > 0:
+                title = tag.getTVShowTitle() or title
+                info['season'], info['episode'] = max(0, tag.getSeason()), tag.getEpisode()
         if not imdb:  # addon item: the imdb id the addon set
             imdb = valid_imdb(tag.getUniqueID('imdb')) or valid_imdb(tag.getIMDBNumber())
-        title = tag.getTitle() or xbmc.getInfoLabel('Player.Title')
         if not imdb:
             log('No imdb id, not registered: %s' % title)
             return None
-        return {'imdb': imdb, 'title': title, 'position': 0.0, 'duration': float(to_int(tag.getDuration()))}
+        info.update(imdb=imdb, title=title)
+        return info
 
 
 def run():
