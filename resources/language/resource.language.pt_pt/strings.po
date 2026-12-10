@@ -466,3 +466,47 @@ msgstr "Nota %d"
 msgctxt "#30187"
 msgid "Play in Umbrella"
 msgstr "Ver no Umbrella"
+
+msgctxt "#30188"
+msgid "Discover"
+msgstr "Descobrir"
+
+msgctxt "#30189"
+msgid "Birthdays today"
+msgstr "Aniversários de hoje"
+
+msgctxt "#30190"
+msgid "Birthdays on %s"
+msgstr "Aniversários a %s"
+
+msgctxt "#30191"
+msgid "Memory lane"
+msgstr "Memórias de cinema"
+
+msgctxt "#30192"
+msgid "Memory lane on %s"
+msgstr "Memórias de cinema a %s"
+
+msgctxt "#30193"
+msgid "turns %d"
+msgstr "faz %d anos"
+
+msgctxt "#30194"
+msgid "would turn %d"
+msgstr "faria %d anos"
+
+msgctxt "#30195"
+msgid "released %d years ago"
+msgstr "estreou há %d anos"
+
+msgctxt "#30196"
+msgid "%d years ago: %s"
+msgstr "há %d anos: %s"
+
+msgctxt "#30197"
+msgid "Another day..."
+msgstr "Outro dia..."
+
+msgctxt "#30198"
+msgid "Nothing for this day"
+msgstr "Nada para este dia"

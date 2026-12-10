@@ -134,6 +134,7 @@ def request(method, path, body=None, key=None, auth=True):
     headers = {
         'Accept': 'application/json',
         'User-Agent': 'Kodi %s/%s' % (ADDON_ID, addon.getAddonInfo('version')),
+        'Accept-Language': xbmc.getLanguage(xbmc.ISO_639_1) or 'en',  # texts the site translates (award names)
     }
     if auth:  # the pairing routes are called before Kodi has a key
         key = api_key(addon) if key is None else key.strip()
@@ -338,6 +339,31 @@ def following_people():
                              'photo': pick(p, 'photo'), 'subtitle': pick(p, 'job') or '',
                              'year': pick(p, 'birthYear')})
             for p in as_list(data, 'people')]
+
+
+def birthdays(date=None):
+    """(day, people) born on a day (yyyy-MM-dd, default today), as on the site's home page; each person with 'age' and
+    'alive'."""
+    data = request('GET', '/api/kodi/birthdays' + ('?date=%s' % quote(date) if date else ''))
+    people = []
+    for p in as_list(data, 'people'):
+        entry = normalize_entry({'kind': 'person', 'id': pick(p, 'id'), 'name': pick(p, 'name'), 'photo': pick(p, 'photo'),
+                                 'subtitle': pick(p, 'job') or ''})
+        entry['age'], entry['alive'] = to_int(pick(p, 'age')), bool(pick(p, 'alive', default=True))
+        people.append(entry)
+    return str(pick(data, 'date') or date or ''), people
+
+
+def memory_lane(date=None):
+    """(day, entries) of the site's "Memory lane": titles released on that day N years ago, or awarded N years ago;
+    each entry with 'years' and 'award' (None for a release)."""
+    data = request('GET', '/api/kodi/memorylane' + ('?date=%s' % quote(date) if date else ''))
+    entries = []
+    for item in as_list(data, 'items'):
+        entry = normalize_entry(item)
+        entry['years'], entry['award'] = to_int(pick(item, 'years')), pick(item, 'award')
+        entries.append(entry)
+    return str(pick(data, 'date') or date or ''), entries
 
 
 def person_titles(person_id):
