@@ -236,6 +236,9 @@ def normalize_entry(data):
         'subtitle': subtitle,
         'watched': bool(pick(data, 'watched', 'visto', default=False)),
         'date': str(pick(data, 'watchedDate', 'date') or ''),
+        # a TV show: the furthest episode watched (0, 0 = none known)
+        'season': to_int(pick(data, 'season')),
+        'episode': to_int(pick(data, 'episode')),
         'rating': to_int(pick(data, 'rating', 'nota')),
         'avg': pick(data, 'avgRating', 'average'),
         'release': str(pick(data, 'releaseDate') or ''),
@@ -411,10 +414,14 @@ def rate(imdb_id, rating):
     return result
 
 
-def set_watched(imdb_id, watched=True, date=None):
+def set_watched(imdb_id, watched=True, date=None, season=None, episode=None):
+    """A TV show with season / episode: an episode of it was watched; the site keeps the furthest one (by season and
+    episode, not by when it was watched)."""
     body = {'imdbId': imdb_id, 'watched': bool(watched)}
     if watched and date:
         body['date'] = date
+    if watched and episode:
+        body['season'], body['episode'] = to_int(season), to_int(episode)
     result = request('POST', '/api/kodi/watched', body)
     drop_remote_cache()
     return result
@@ -423,6 +430,25 @@ def set_watched(imdb_id, watched=True, date=None):
 # --------------------------------------------------------------------------
 # Kodi library: imdb ids
 # --------------------------------------------------------------------------
+def episode_label(season, episode):
+    return 'S%02dE%02d' % (to_int(season), to_int(episode)) if to_int(episode) else ''
+
+
+def furthest_episodes(tvshowid=None):
+    """{tvshowid: (season, episode)} of the furthest watched episode of each TV show in the library (one show with
+    tvshowid)."""
+    params = {'properties': ['tvshowid', 'season', 'episode', 'playcount'],
+              'filter': {'field': 'playcount', 'operator': 'greaterthan', 'value': '0'}}
+    if tvshowid is not None:
+        params['tvshowid'] = tvshowid
+    found = {}
+    for item in (jsonrpc('VideoLibrary.GetEpisodes', params) or {}).get('episodes', []):
+        show, mark = to_int(item.get('tvshowid'), -1), (to_int(item.get('season')), to_int(item.get('episode')))
+        if show >= 0 and mark[1] > 0 and mark > found.get(show, (0, 0)):
+            found[show] = mark
+    return found
+
+
 def imdb_of(item):
     """imdb id of a JSON-RPC library item (uniqueid.imdb or imdbnumber)."""
     return valid_imdb((item.get('uniqueid') or {}).get('imdb')) or valid_imdb(item.get('imdbnumber'))

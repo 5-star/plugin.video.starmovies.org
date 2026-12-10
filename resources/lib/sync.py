@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """Settings buttons: synchronise the Kodi library with www.starmovies.org, in both directions
-(watched status and ratings of movies and TV shows), with a preview of what will be done."""
+(watched status and ratings of movies and TV shows), with a preview of what will be done.
+A TV show's watched status is its furthest watched episode (season / episode order, not the order they were watched):
+Kodi's furthest one is sent when it is further than the site's; the site's is received by marking every episode up to
+it as watched."""
 import json
 import os
 import time
@@ -9,7 +12,8 @@ import xbmcgui
 import xbmcvfs
 
 from .actions import ensure_key, report_error
-from .starapi import ApiError, get_addon, imdb_of, jsonrpc, list_page, mute, rate, set_watched, to_int, valid_imdb
+from .starapi import (ApiError, episode_label, furthest_episodes, get_addon, imdb_of, jsonrpc, list_page, mute, rate,
+                      set_watched, to_int, valid_imdb)
 
 LOCAL_PROPERTIES = ['title', 'year', 'uniqueid', 'imdbnumber', 'playcount', 'lastplayed', 'userrating']
 SET_DETAILS = {'movie': ('VideoLibrary.SetMovieDetails', 'movieid'),
@@ -34,8 +38,17 @@ def local_titles():
                 found.setdefault(imdb, {'kind': kind, 'id': item[key], 'imdb': imdb, 'title': item.get('title') or imdb,
                                         'year': to_int(item.get('year')), 'playcount': to_int(item.get('playcount')),
                                         'lastplayed': str(item.get('lastplayed') or '')[:10],
-                                        'userrating': to_int(item.get('userrating'))})
+                                        'userrating': to_int(item.get('userrating')), 'last': (0, 0)})
+    furthest = furthest_episodes()
+    for item in found.values():
+        if item['kind'] == 'tvshow':
+            item['last'] = furthest.get(item['id'], (0, 0))  # (season, episode); episode 0 = none watched
     return found
+
+
+def site_episode(entry):
+    """(season, episode) of a TV show on the site, or None (no episode known: the whole show was marked watched)."""
+    return (entry['season'], entry['episode']) if entry and entry.get('episode') else None
 
 
 CACHE_SECONDS = 1800  # lists and comparisons read the site once in 30 minutes
@@ -148,6 +161,16 @@ def differences(local, watched=None, rated=None):
     if watched is not None:
         for imdb, item in local.items():
             entry = watched.get(imdb)
+            if item['kind'] == 'tvshow':  # the furthest episode on each side
+                site, kodi = site_episode(entry), item['last'] if item['last'][1] else None
+                if entry and site is None:
+                    if item['playcount'] == 0:  # the whole show watched on the site
+                        diff['recv_watched'].append((item, entry))
+                elif site and (kodi is None or site > kodi):
+                    diff['recv_watched'].append((item, entry))
+                elif kodi and (site is None or kodi > site):
+                    diff['send_watched'].append((item, entry))
+                continue
             if entry and item['playcount'] == 0:
                 diff['recv_watched'].append((item, entry))
             elif not entry and item['playcount'] > 0:
@@ -186,7 +209,12 @@ def line_of(section, item, entry):
         return '%s   |   Kodi %s   |   StarMovies %s' % (label_of(item), stars(item['userrating']),
                                                         stars(entry['rating'] if entry else 0))
     when = (entry['date'] if entry else '') or item['lastplayed']
-    return '%s%s' % (label_of(item), '   |   %s' % when if when else '')
+    line = '%s%s' % (label_of(item), '   |   %s' % when if when else '')
+    if item['kind'] == 'tvshow':
+        site = site_episode(entry)
+        line += '   |   Kodi %s   |   StarMovies %s' % (episode_label(*item['last']) or '-',
+                                                       episode_label(*site) if site else ('✓' if entry else '-'))
+    return line
 
 
 def show_list(heading, section, pairs):
@@ -248,6 +276,8 @@ def run_sync(what):
             try:
                 if ratings:
                     rate(item['imdb'], item['userrating'])
+                elif item['kind'] == 'tvshow':
+                    set_watched(item['imdb'], True, item['lastplayed'] or None, *item['last'])
                 else:
                     set_watched(item['imdb'], True, item['lastplayed'] or None)
                 sent += 1
@@ -272,8 +302,14 @@ def apply_watched(item, entry):
     if item['kind'] == 'movie':
         jsonrpc('VideoLibrary.SetMovieDetails', {'movieid': item['id'], 'playcount': 1, 'lastplayed': stamp})
         return
-    episodes = (jsonrpc('VideoLibrary.GetEpisodes', {'tvshowid': item['id'], 'properties': ['playcount']}) or {}).get('episodes', [])
+    # every episode up to the site's furthest one (all of them when the site has the whole show as watched)
+    upto = site_episode(entry)
+    episodes = (jsonrpc('VideoLibrary.GetEpisodes', {'tvshowid': item['id'], 'properties': ['playcount', 'season', 'episode']})
+                or {}).get('episodes', [])
     for episode in episodes:
+        mark = (to_int(episode.get('season')), to_int(episode.get('episode')))
+        if upto and (mark > upto or mark[0] == 0 < upto[0]):  # further on, or a special (season 0)
+            continue
         if to_int(episode.get('playcount')) == 0:
             mute()
             jsonrpc('VideoLibrary.SetEpisodeDetails', {'episodeid': episode['episodeid'], 'playcount': 1, 'lastplayed': stamp})
