@@ -2,6 +2,7 @@
 """Star Movies plugin: browse your www.starmovies.org lists inside Kodi."""
 import os
 import sys
+import time
 from urllib.parse import parse_qsl, urlencode
 
 import xbmc
@@ -10,8 +11,8 @@ import xbmcplugin
 import xbmcvfs
 
 from . import actions, libindex, overlay
-from .starapi import (ADDON_ID, ApiError, account_name, episode_label, following_people, get_addon, has_key, jsonrpc, list_page,
-                      library_menu, me, person_titles, to_int, valid_imdb)
+from .starapi import (ADDON_ID, ApiError, account_name, birthdays, episode_label, following_people, get_addon, has_key,
+                      jsonrpc, library_menu, list_page, me, memory_lane, person_titles, to_int, valid_imdb)
 
 
 # Every list of titles and people is declared as generic videos. Kodi keeps its "unwatched only" filter per
@@ -105,6 +106,15 @@ class Plugin(object):
                 items.append(self.menu_item(entry, smart))
         if not items:
             items = [self.message_item(self.lang(30085), self.lang(30086), build_url(action='refresh'))]
+        # what the site's home page shows for the day: birthdays and "Memory lane"
+        head = xbmcgui.ListItem('[COLOR gray]- %s -[/COLOR]' % self.lang(30188).upper(), offscreen=True)
+        head.setArt({'icon': self.icon('blank.png'), 'thumb': self.icon('blank.png'), 'fanart': self.fanart})
+        head.setProperty('IsPlayable', 'false')
+        items.append((build_url(action='noop'), head, False))
+        for action, label, icon in (('birthdays', 30189, 'following.png'), ('memorylane', 30191, 'film.png')):
+            entry = xbmcgui.ListItem(self.lang(label), offscreen=True)
+            entry.setArt({'icon': self.icon(icon), 'thumb': self.icon(icon), 'fanart': self.fanart})
+            items.append((build_url(action=action), entry, True))
         # the add-on's settings, last
         settings = xbmcgui.ListItem(self.lang(30084), offscreen=True)
         settings.setArt({'icon': 'DefaultAddonProgram.png', 'thumb': 'DefaultAddonProgram.png', 'fanart': self.fanart})
@@ -294,6 +304,65 @@ class Plugin(object):
                  (build_url(action='list', id='following', name=name), item, True)]
         items += [self.person_item(p) for p in people]
         self.finish(items, content=VIDEO_CONTENT, category=name)
+
+    # -- the day, as on the site's home page -------------------------------------
+    def day_heading(self, today_label, on_label, day):
+        """'Birthdays today', or 'Birthdays on 25/12' for another day."""
+        if not day or day == time.strftime('%Y-%m-%d'):
+            return self.lang(today_label)
+        return self.lang(on_label) % ('%s/%s' % (day[8:10], day[5:7]))
+
+    def other_day_item(self, action):
+        item = xbmcgui.ListItem('[B]%s[/B]' % self.lang(30197), offscreen=True)
+        item.setArt({'icon': 'DefaultYear.png', 'thumb': 'DefaultYear.png', 'fanart': self.fanart})
+        item.setProperty('IsPlayable', 'false')
+        return build_url(action='pickday', target=action), item, False
+
+    def do_pickday(self):
+        """Asks for a day and opens the screen (birthdays / memory lane) for it."""
+        text = xbmcgui.Dialog().numeric(1, self.lang(30197), time.strftime('%d/%m/%Y'))
+        parts = [p for p in (text or '').replace(' ', '').split('/') if p]
+        if len(parts) < 2 or not all(p.isdigit() for p in parts):
+            return
+        day = '%04d-%02d-%02d' % (int(time.strftime('%Y')), int(parts[1]), int(parts[0]))
+        target = self.params.get('target') if self.params.get('target') in ('birthdays', 'memorylane') else 'birthdays'
+        xbmc.executebuiltin('Container.Update(%s)' % build_url(action=target, date=day))
+
+    def do_birthdays(self):
+        """People born on this day (the site's "Birthdays today"); each opens their titles."""
+        try:
+            day, people = birthdays(self.params.get('date'))
+        except ApiError as exc:
+            self.finish(self.error_items(exc), category=self.lang(30189))
+            return
+        heading = self.day_heading(30189, 30190, day)
+        items = [self.other_day_item('birthdays')]
+        for person in people:
+            url, item, folder = self.person_item(person)
+            age = self.lang(30193 if person['alive'] else 30194) % person['age'] if person['age'] else ''
+            item.setLabel('%s%s' % (person['title'], '' if person['alive'] else '  [COLOR gray]†[/COLOR]'))
+            item.setLabel2(' · '.join(x for x in (age, person['subtitle']) if x))
+            items.append((url, item, folder))
+        if not people:
+            items.append(self.message_item(self.lang(30198), '', build_url(action='noop')))
+        self.finish(items, content=VIDEO_CONTENT, category=heading)
+
+    def do_memorylane(self):
+        """Titles released on this day N years ago, or awarded N years ago (the site's "Memory lane")."""
+        try:
+            day, entries = memory_lane(self.params.get('date'))
+        except ApiError as exc:
+            self.finish(self.error_items(exc), category=self.lang(30191))
+            return
+        heading = self.day_heading(30191, 30192, day)
+        for entry in entries:  # shown as the second line and in the plot
+            entry['subtitle'] = (self.lang(30196) % (entry['years'], entry['award']) if entry['award']
+                                 else self.lang(30195) % entry['years'])
+        index = libindex.lookup([valid_imdb(e['id']) for e in entries])
+        items = [self.other_day_item('memorylane')] + [self.title_item(e, index) for e in entries]
+        if not entries:
+            items.append(self.message_item(self.lang(30198), '', build_url(action='noop')))
+        self.finish(items, content=VIDEO_CONTENT, category=heading)
 
     def do_person(self):
         """Every title of the person at the site, with watched, rating and lists; the library is the fallback."""

@@ -466,3 +466,47 @@ msgstr ""
 msgctxt "#30187"
 msgid "Play in Umbrella"
 msgstr ""
+
+msgctxt "#30188"
+msgid "Discover"
+msgstr ""
+
+msgctxt "#30189"
+msgid "Birthdays today"
+msgstr ""
+
+msgctxt "#30190"
+msgid "Birthdays on %s"
+msgstr ""
+
+msgctxt "#30191"
+msgid "Memory lane"
+msgstr ""
+
+msgctxt "#30192"
+msgid "Memory lane on %s"
+msgstr ""
+
+msgctxt "#30193"
+msgid "turns %d"
+msgstr ""
+
+msgctxt "#30194"
+msgid "would turn %d"
+msgstr ""
+
+msgctxt "#30195"
+msgid "released %d years ago"
+msgstr ""
+
+msgctxt "#30196"
+msgid "%d years ago: %s"
+msgstr ""
+
+msgctxt "#30197"
+msgid "Another day..."
+msgstr ""
+
+msgctxt "#30198"
+msgid "Nothing for this day"
+msgstr ""
