@@ -178,6 +178,8 @@ class Plugin(object):
         if entry['date']:  # "watched" list; a TV show with its furthest episode watched
             label += '  [COLOR gray](%s)[/COLOR]' % ' · '.join(
                 p for p in (entry['date'], episode_label(entry.get('season'), entry.get('episode'))) if p)
+        elif entry.get('reason'):  # Memory lane: why it is there ("released 27 years ago"), as on the site
+            label += '  [COLOR gray](%s)[/COLOR]' % entry['reason']
         elif entry['release'] or (extra_info is not None and entry['year']):  # "following" lists: the year
             label += '  [COLOR gray](%s)[/COLOR]' % (entry['year'] or entry['release'][:4])
         elif entry['roles']:  # a person's titles: Director, Actor...
@@ -340,7 +342,9 @@ class Plugin(object):
         for person in people:
             url, item, folder = self.person_item(person)
             age = self.lang(30193 if person['alive'] else 30194) % person['age'] if person['age'] else ''
-            item.setLabel('%s%s' % (person['title'], '' if person['alive'] else '  [COLOR gray]†[/COLOR]'))
+            # why they are there, beside the name as on the site: "turns 66"
+            item.setLabel('%s%s%s' % (person['title'], '' if person['alive'] else ' †',
+                                      '  [COLOR gray](%s)[/COLOR]' % age if age else ''))
             item.setLabel2(' · '.join(x for x in (age, person['subtitle']) if x))
             items.append((url, item, folder))
         if not people:
@@ -355,9 +359,9 @@ class Plugin(object):
             self.finish(self.error_items(exc), category=self.lang(30191))
             return
         heading = self.day_heading(30191, 30192, day)
-        for entry in entries:  # shown as the second line and in the plot
-            entry['subtitle'] = (self.lang(30196) % (entry['years'], entry['award']) if entry['award']
-                                 else self.lang(30195) % entry['years'])
+        for entry in entries:  # beside the title, as the second line and in the plot
+            entry['subtitle'] = entry['reason'] = (self.lang(30196) % (entry['years'], entry['award']) if entry['award']
+                                                   else self.lang(30195) % entry['years'])
         index = libindex.lookup([valid_imdb(e['id']) for e in entries])
         items = [self.other_day_item('memorylane')] + [self.title_item(e, index) for e in entries]
         if not entries:
