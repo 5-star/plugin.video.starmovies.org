@@ -68,8 +68,8 @@
 			</group>
 		</category>
 
-		<category id="send" label="30030" help="">
-			<group id="send_actions">
+		<category id="send" label="30030" help="30470">
+			<group id="send_actions" label="30470">
 				<setting id="sync_watched" type="action" label="30110" help="30116">
 					<level>0</level>
 					<data>RunPlugin(plugin://plugin.video.starmovies.org/?action=sync&amp;what=watched)</data>
@@ -113,8 +113,8 @@
 			</group>
 		</category>
 
-		<category id="receive" label="30169" help="">
-			<group id="receive_actions">
+		<category id="receive" label="30169" help="30471">
+			<group id="receive_actions" label="30471">
 				<setting id="receive_watched" type="action" label="30143" help="30146">
 					<level>0</level>
 					<data>RunPlugin(plugin://plugin.video.starmovies.org/?action=receive&amp;what=watched)</data>
@@ -154,6 +154,26 @@
 					<control type="button" format="action">
 						<close>false</close>
 					</control>
+				</setting>
+			</group>
+		</category>
+
+		<category id="context" label="30467" help="30469">
+			<group id="context_items" label="30468">
+				<setting id="ctx_info" type="boolean" label="30400" help="30469">
+					<level>0</level>
+					<default>true</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="ctx_rate" type="boolean" label="30120" help="30469">
+					<level>0</level>
+					<default>true</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="ctx_lists" type="boolean" label="30179" help="30469">
+					<level>0</level>
+					<default>true</default>
+					<control type="toggle"/>
 				</setting>
 			</group>
 		</category>
