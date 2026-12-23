@@ -28,6 +28,8 @@ DETAILS = {'movie': ('VideoLibrary.GetMovieDetails', 'movieid', 'moviedetails'),
 LIBRARY_TYPES = {'movie': DETAILS['movie'], 'episode': DETAILS['episode'],
                  'season': ('VideoLibrary.GetSeasonDetails', 'seasonid', 'seasondetails'),
                  'tvshow': ('VideoLibrary.GetTVShowDetails', 'tvshowid', 'tvshowdetails')}
+# context menu items: setting -> Home window property read by their <visible> in addon.xml ("off" hides the item)
+CONTEXT_ITEMS = {'ctx_info': 'starmovies.ctx.info', 'ctx_rate': 'starmovies.ctx.rate', 'ctx_lists': 'starmovies.ctx.lists'}
 
 
 DEDUPE_SECONDS = 120
@@ -62,6 +64,13 @@ def send_watched(info, watched=True):
                                       addon.getAddonInfo('icon'), 3000, False)
 
 
+def publish_context_items():
+    """addon.xml cannot read addon settings, so each context item's switch is mirrored in a Home window property."""
+    addon, home = get_addon(), xbmcgui.Window(10000)  # a new Addon object: the settings as they are now
+    for setting_id, prop in CONTEXT_ITEMS.items():
+        home.setProperty(prop, 'on' if setting_bool(addon, setting_id, True) else 'off')
+
+
 class LibraryMonitor(xbmc.Monitor):
     """Sends the watched / unwatched state when it is changed by hand in the Kodi library."""
 
@@ -70,6 +79,9 @@ class LibraryMonitor(xbmc.Monitor):
         self._rebuild_timer = None
         self._queue = queue.Queue()
         threading.Thread(target=self._worker, daemon=True).start()
+
+    def onSettingsChanged(self):
+        publish_context_items()
 
     def onNotification(self, sender, method, data):
         if method in LIBRARY_CHANGES:  # the local copy of the library is rebuilt once things settle
@@ -227,6 +239,7 @@ class WatchTracker(xbmc.Player):
 
 
 def run():
+    publish_context_items()
     monitor = LibraryMonitor()
     tracker = WatchTracker()
     log('Service started', xbmc.LOGINFO)

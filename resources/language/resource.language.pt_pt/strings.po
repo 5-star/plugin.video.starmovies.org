@@ -724,3 +724,23 @@ msgstr "Erros de gravação"
 msgctxt "#30466"
 msgid "Opening credits"
 msgstr "Genérico inicial"
+
+msgctxt "#30467"
+msgid "Context menu"
+msgstr "Menu de contexto"
+
+msgctxt "#30468"
+msgid "StarMovies items in the context menu"
+msgstr "Itens do StarMovies no menu de contexto"
+
+msgctxt "#30469"
+msgid "Show this StarMovies item in the context menu of movies and TV shows."
+msgstr "Mostrar este item do StarMovies no menu de contexto dos filmes e séries."
+
+msgctxt "#30470"
+msgid "Sends to your StarMovies account the titles watched and rated in the Kodi library. Compare first to see what would change."
+msgstr "Envia para a tua conta StarMovies os títulos vistos e avaliados na biblioteca do Kodi. Compara antes para ver o que mudaria."
+
+msgctxt "#30471"
+msgid "Brings into the Kodi library the titles you marked as watched and rated on StarMovies. Compare first to see what would change."
+msgstr "Traz para a biblioteca do Kodi os títulos que marcaste como vistos e avaliaste no StarMovies. Compara antes para ver o que mudaria."

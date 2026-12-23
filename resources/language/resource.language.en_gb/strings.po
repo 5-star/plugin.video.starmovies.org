@@ -724,3 +724,23 @@ msgstr ""
 msgctxt "#30466"
 msgid "Opening credits"
 msgstr ""
+
+msgctxt "#30467"
+msgid "Context menu"
+msgstr ""
+
+msgctxt "#30468"
+msgid "StarMovies items in the context menu"
+msgstr ""
+
+msgctxt "#30469"
+msgid "Show this StarMovies item in the context menu of movies and TV shows."
+msgstr ""
+
+msgctxt "#30470"
+msgid "Sends to your StarMovies account the titles watched and rated in the Kodi library. Compare first to see what would change."
+msgstr ""
+
+msgctxt "#30471"
+msgid "Brings into the Kodi library the titles you marked as watched and rated on StarMovies. Compare first to see what would change."
+msgstr ""
