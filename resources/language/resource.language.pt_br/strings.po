@@ -510,3 +510,217 @@ msgstr "Outro dia..."
 msgctxt "#30198"
 msgid "Nothing for this day"
 msgstr "Nada para este dia"
+
+# Title and person pages (context menu "StarMovies: Info")
+
+msgctxt "#30400"
+msgid "StarMovies: Info"
+msgstr "StarMovies: Informação"
+
+msgctxt "#30401"
+msgid "Connect this addon to StarMovies first (in its settings)"
+msgstr "Ligue primeiro o addon ao StarMovies (nas configurações)"
+
+msgctxt "#30402"
+msgid "This title is not on StarMovies"
+msgstr "Este título não está no StarMovies"
+
+msgctxt "#30403"
+msgid "This person is not on StarMovies"
+msgstr "Esta pessoa não está no StarMovies"
+
+msgctxt "#30404"
+msgid "This item has no IMDb id"
+msgstr "Este item não tem id do IMDb"
+
+msgctxt "#30405"
+msgid "StarMovies did not answer: {0}"
+msgstr "O StarMovies não respondeu: {0}"
+
+msgctxt "#30410"
+msgid "Movie"
+msgstr "Filme"
+
+msgctxt "#30411"
+msgid "TV show"
+msgstr "Série"
+
+msgctxt "#30412"
+msgid "{0} seasons"
+msgstr "{0} temporadas"
+
+msgctxt "#30413"
+msgid "Cast"
+msgstr "Elenco"
+
+msgctxt "#30414"
+msgid "Directed by"
+msgstr "Realização"
+
+msgctxt "#30415"
+msgid "Written by"
+msgstr "Argumento"
+
+msgctxt "#30416"
+msgid "Play"
+msgstr "Reproduzir"
+
+msgctxt "#30417"
+msgid "Open in the library"
+msgstr "Abrir na biblioteca"
+
+msgctxt "#30418"
+msgid "In the library"
+msgstr "Na biblioteca"
+
+msgctxt "#30419"
+msgid "Watched"
+msgstr "Visto"
+
+msgctxt "#30420"
+msgid "Your rating"
+msgstr "A sua nota"
+
+msgctxt "#30421"
+msgid "Filmography"
+msgstr "Filmografia"
+
+msgctxt "#30423"
+msgid "Photos"
+msgstr "Fotos"
+
+msgctxt "#30424"
+msgid "Born"
+msgstr "Nascimento"
+
+msgctxt "#30425"
+msgid "Died"
+msgstr "Morte"
+
+msgctxt "#30426"
+msgid "{0} years old"
+msgstr "{0} anos"
+
+msgctxt "#30427"
+msgid "titles"
+msgstr "títulos"
+
+msgctxt "#30429"
+msgid "Following"
+msgstr "A seguir"
+
+msgctxt "#30430"
+msgid "No biography."
+msgstr "Sem biografia."
+
+msgctxt "#30431"
+msgid "None of these titles is in the Kodi library."
+msgstr "Nenhum destes títulos está na biblioteca do Kodi."
+
+msgctxt "#30432"
+msgid "No titles."
+msgstr "Sem títulos."
+
+msgctxt "#30433"
+msgid "Crew"
+msgstr "Equipa"
+
+msgctxt "#30440"
+msgid "Actor"
+msgstr "Ator"
+
+msgctxt "#30441"
+msgid "Actress"
+msgstr "Atriz"
+
+msgctxt "#30442"
+msgid "Director"
+msgstr "Realização"
+
+msgctxt "#30443"
+msgid "Writer"
+msgstr "Argumento"
+
+msgctxt "#30444"
+msgid "Producer"
+msgstr "Produção"
+
+msgctxt "#30445"
+msgid "Music"
+msgstr "Música"
+
+msgctxt "#30446"
+msgid "Cinematography"
+msgstr "Fotografia"
+
+msgctxt "#30447"
+msgid "Editing"
+msgstr "Montagem"
+
+msgctxt "#30448"
+msgid "Production design"
+msgstr "Direção artística"
+
+msgctxt "#30449"
+msgid "Casting"
+msgstr "Casting"
+
+msgctxt "#30450"
+msgid "Self"
+msgstr "O próprio"
+
+msgctxt "#30451"
+msgid "Archive footage"
+msgstr "Imagens de arquivo"
+
+msgctxt "#30438"
+msgid "Career"
+msgstr "Carreira"
+
+msgctxt "#30452"
+msgid "Daily limit of StarMovies requests reached. Try again tomorrow."
+msgstr "Atingido o limite diário de pedidos ao StarMovies. Tenta amanhã."
+
+msgctxt "#30434"
+msgid "Videos"
+msgstr "Vídeos"
+
+msgctxt "#30435"
+msgid "Fanart"
+msgstr "Fanart"
+
+msgctxt "#30436"
+msgid "Posters"
+msgstr "Cartazes"
+
+msgctxt "#30437"
+msgid "Install the YouTube add-on to watch the videos."
+msgstr "Instala o addon YouTube para ver os vídeos."
+
+msgctxt "#30460"
+msgid "Trailer"
+msgstr "Trailer"
+
+msgctxt "#30461"
+msgid "Teaser"
+msgstr "Teaser"
+
+msgctxt "#30462"
+msgid "Clip"
+msgstr "Excerto"
+
+msgctxt "#30463"
+msgid "Featurette"
+msgstr "Featurette"
+
+msgctxt "#30464"
+msgid "Behind the scenes"
+msgstr "Bastidores"
+
+msgctxt "#30465"
+msgid "Bloopers"
+msgstr "Erros de gravação"
+
+msgctxt "#30466"
+msgid "Opening credits"
+msgstr "Genérico inicial"

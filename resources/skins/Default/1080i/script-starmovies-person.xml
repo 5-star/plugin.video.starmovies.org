@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A person: photo, biography, filmography (titles in the Kodi library highlighted) and photos;
+     a photo opens in a lightbox.
+     Generated; @FONT_*@ are replaced by the current skin's fonts. -->
+<window type="dialog">
+    <defaultcontrol always="true">400</defaultcontrol>
+    <animation effect="fade" time="200">WindowOpen</animation>
+    <animation effect="fade" time="150">WindowClose</animation>
+    <controls>
+        <control type="image">
+            <width>1920</width>
+            <height>1080</height>
+            <texture colordiffuse="FF0A0A0A">white.png</texture>
+        </control>
+        <control type="image">
+            <width>1920</width>
+            <height>1080</height>
+            <aspectratio scalediffuse="false">scale</aspectratio>
+            <fadetime>400</fadetime>
+            <texture background="true" colordiffuse="FF6E6E6E">$INFO[Window.Property(fanart)]</texture>
+        </control>
+        <control type="image">
+            <width>1500</width>
+            <height>1080</height>
+            <texture>fade_h.png</texture>
+        </control>
+        <control type="image">
+            <top>420</top>
+            <width>1920</width>
+            <height>660</height>
+            <texture>fade_v.png</texture>
+        </control>
+        <!-- photo -->
+        <control type="image">
+            <left>80</left>
+            <top>56</top>
+            <width>340</width>
+            <height>510</height>
+            <aspectratio scalediffuse="false">scale</aspectratio>
+            <fadetime>200</fadetime>
+            <texture background="true" diffuse="@MEDIA@/mask_340x510.png" fallback="DefaultActor.png">$INFO[Window.Property(photo)]</texture>
+        </control>
+        <!-- the photo opens the lightbox -->
+        <control type="button" id="30">
+            <left>75</left>
+            <top>51</top>
+            <width>350</width>
+            <height>520</height>
+            <texturenofocus />
+            <texturefocus colordiffuse="FFF5C518" border="18">ring.png</texturefocus>
+            <onright>21</onright>
+            <ondown>21</ondown>
+            <visible>!String.IsEmpty(Window.Property(photo))</visible>
+        </control>
+
+        <!-- information -->
+        <control type="group">
+            <left>480</left>
+            <top>56</top>
+            <control type="label">
+                <width>1360</width>
+                <height>70</height>
+                <font>@FONT_TITLE@</font>
+                <textcolor>FFFFFFFF</textcolor>
+                <shadowcolor>FF000000</shadowcolor>
+                <label>$INFO[Window.Property(name)]</label>
+            </control>
+            <control type="label">
+                <top>76</top>
+                <width>1360</width>
+                <height>40</height>
+                <font>@FONT_SMALL@</font>
+                <textcolor>FFBDBDBD</textcolor>
+                <label>$INFO[Window.Property(professions)]</label>
+            </control>
+            <!-- born, died (only when the person has died) and career: a hidden line takes no room -->
+            <control type="grouplist">
+                <top>122</top>
+                <width>1360</width>
+                <height>120</height>
+                <orientation>vertical</orientation>
+                <itemgap>0</itemgap>
+                <control type="label">
+                    <width>1360</width>
+                    <height>40</height>
+                    <font>@FONT_BODY@</font>
+                    <textcolor>FFFFFFFF</textcolor>
+                    <label>$INFO[Window.Property(born)]</label>
+                    <visible>!String.IsEmpty(Window.Property(born))</visible>
+                </control>
+                <control type="label">
+                    <width>1360</width>
+                    <height>40</height>
+                    <font>@FONT_BODY@</font>
+                    <textcolor>FFFFFFFF</textcolor>
+                    <label>$INFO[Window.Property(died)]</label>
+                    <visible>!String.IsEmpty(Window.Property(died))</visible>
+                </control>
+                <control type="label">
+                    <width>1360</width>
+                    <height>40</height>
+                    <font>@FONT_BOLD@</font>
+                    <textcolor>FFFFFFFF</textcolor>
+                    <label>$INFO[Window.Property(career)]</label>
+                </control>
+            </control>
+            <!-- the biography starts below them: one line higher when there is no death -->
+            <control type="textbox">
+                <top>256</top>
+                <width>1360</width>
+                <height>264</height>
+                <font>@FONT_BODY@</font>
+                <textcolor>FFE6E6E6</textcolor>
+                <autoscroll delay="9000" time="3000" repeat="12000">true</autoscroll>
+                <label>$INFO[Window.Property(biography)]</label>
+                <visible>!String.IsEmpty(Window.Property(died)) + !String.IsEmpty(Window.Property(born))</visible>
+            </control>
+            <control type="textbox">
+                <top>216</top>
+                <width>1360</width>
+                <height>304</height>
+                <font>@FONT_BODY@</font>
+                <textcolor>FFE6E6E6</textcolor>
+                <autoscroll delay="9000" time="3000" repeat="12000">true</autoscroll>
+                <label>$INFO[Window.Property(biography)]</label>
+                <visible>String.IsEmpty(Window.Property(died)) | String.IsEmpty(Window.Property(born))</visible>
+            </control>
+        </control>
+
+        <!-- tabs -->
+        <control type="grouplist" id="20">
+            <left>80</left>
+            <top>608</top>
+            <width>1760</width>
+            <height>56</height>
+            <orientation>horizontal</orientation>
+            <itemgap>16</itemgap>
+            <onup>30</onup>
+            <ondown>400</ondown>
+            <control type="button" id="21">
+                <width min="200" max="600">auto</width>
+                <height>52</height>
+                <font>@FONT_BOLD@</font>
+                <textoffsetx>26</textoffsetx>
+                <aligny>center</aligny>
+                <textcolor>FFFFFFFF</textcolor>
+                <focusedcolor>FF000000</focusedcolor>
+                <texturenofocus border="16" colordiffuse="$INFO[Window.Property(tab21color)]">round.png</texturenofocus>
+                <texturefocus border="16" colordiffuse="FFF5C518">round.png</texturefocus>
+                <label>$INFO[Window.Property(tab21)]</label>
+                <onup>30</onup>
+                <ondown>400</ondown>
+            </control>
+            <control type="button" id="22">
+                <width min="200" max="600">auto</width>
+                <height>52</height>
+                <font>@FONT_BOLD@</font>
+                <textoffsetx>26</textoffsetx>
+                <aligny>center</aligny>
+                <textcolor>FFFFFFFF</textcolor>
+                <focusedcolor>FF000000</focusedcolor>
+                <texturenofocus border="16" colordiffuse="$INFO[Window.Property(tab22color)]">round.png</texturenofocus>
+                <texturefocus border="16" colordiffuse="FFF5C518">round.png</texturefocus>
+                <label>$INFO[Window.Property(tab22)]</label>
+                <onup>30</onup>
+                <ondown>400</ondown>
+            </control>
+            <control type="button" id="23">
+                <width min="200" max="600">auto</width>
+                <height>52</height>
+                <font>@FONT_BOLD@</font>
+                <textoffsetx>26</textoffsetx>
+                <aligny>center</aligny>
+                <textcolor>FFFFFFFF</textcolor>
+                <focusedcolor>FF000000</focusedcolor>
+                <texturenofocus border="16" colordiffuse="$INFO[Window.Property(tab23color)]">round.png</texturenofocus>
+                <texturefocus border="16" colordiffuse="FFF5C518">round.png</texturefocus>
+                <label>$INFO[Window.Property(tab23)]</label>
+                <onup>30</onup>
+                <ondown>300</ondown>
+                <visible>!String.IsEmpty(Window.Property(tab23))</visible>
+            </control>
+        </control>
+        <control type="label">
+            <left>80</left>
+            <top>810</top>
+            <width>1760</width>
+            <height>60</height>
+            <font>@FONT_BODY@</font>
+            <textcolor>FFA8A8A8</textcolor>
+            <label>$INFO[Window.Property(empty)]</label>
+            <visible>!String.IsEmpty(Window.Property(empty))</visible>
+        </control>
+
+<control type="group"><top>690</top>
+<control type="list" id="400"><left>68</left><top>0</top><width>1852</width><height>320</height><orientation>horizontal</orientation><scrolltime tween="quadratic">200</scrolltime><onup>20</onup><visible>!String.IsEqual(Window.Property(tab),photos)</visible>
+<itemlayout width="184" height="320">
+<control type="group">
+<control type="image"><left>-2</left><top>0</top><width>188</width><height>268</height><texture border="30">shadow.png</texture></control>
+<control type="image"><left>12</left><top>10</top><width>160</width><height>240</height><texture colordiffuse="FF262626" border="16">round.png</texture></control>
+<control type="image"><left>12</left><top>10</top><width>160</width><height>240</height><aspectratio scalediffuse="false">scale</aspectratio><fadetime>150</fadetime><texture background="true" diffuse="@MEDIA@/mask_160x240.png" fallback="DefaultVideo.png" colordiffuse="$INFO[ListItem.Property(tint)]">$INFO[ListItem.Art(thumb)]</texture></control>
+<control type="image"><left>8</left><top>6</top><width>168</width><height>248</height><texture colordiffuse="FF43A047" border="18">ring.png</texture><visible>String.IsEqual(ListItem.Property(library),true)</visible></control>
+<control type="group"><visible>String.IsEqual(ListItem.Property(library),true)</visible><control type="image"><left>28</left><top>210</top><width>128</width><height>30</height><texture colordiffuse="F02E7D32" border="14">round.png</texture></control><control type="label"><left>28</left><top>210</top><width>128</width><height>30</height><align>center</align><aligny>center</aligny><font>@FONT_TINY@</font><textcolor>FFFFFFFF</textcolor><label>$INFO[Window.Property(librarybadge)]</label></control></control>
+</control>
+<control type="label"><left>4</left><top>262</top><width>176</width><height>26</height><align>center</align><font>@FONT_SMALL@</font><textcolor>FFFFFFFF</textcolor><label>$INFO[ListItem.Label]</label><visible>String.IsEqual(ListItem.Property(library),true)</visible></control>
+<control type="label"><left>4</left><top>262</top><width>176</width><height>26</height><align>center</align><font>@FONT_SMALL@</font><textcolor>FFB8B8B8</textcolor><label>$INFO[ListItem.Label]</label><visible>!String.IsEqual(ListItem.Property(library),true)</visible></control>
+<control type="label"><left>4</left><top>288</top><width>176</width><height>24</height><align>center</align><font>@FONT_TINY@</font><textcolor>FF9A9A9A</textcolor><label>$INFO[ListItem.Label2]</label></control>
+</itemlayout>
+<focusedlayout width="184" height="320">
+<control type="group">
+<animation effect="zoom" start="100" end="105" center="92,130" time="160" tween="sine" condition="Control.HasFocus(400)">Conditional</animation>
+<control type="image"><left>-2</left><top>0</top><width>188</width><height>268</height><texture border="30">shadow.png</texture></control>
+<control type="image"><left>12</left><top>10</top><width>160</width><height>240</height><texture colordiffuse="FF262626" border="16">round.png</texture></control>
+<control type="image"><left>12</left><top>10</top><width>160</width><height>240</height><aspectratio scalediffuse="false">scale</aspectratio><fadetime>150</fadetime><texture background="true" diffuse="@MEDIA@/mask_160x240.png" fallback="DefaultVideo.png">$INFO[ListItem.Art(thumb)]</texture></control>
+<control type="image"><left>8</left><top>6</top><width>168</width><height>248</height><texture colordiffuse="FF43A047" border="18">ring.png</texture><visible>String.IsEqual(ListItem.Property(library),true) + !Control.HasFocus(400)</visible></control>
+<control type="group"><visible>String.IsEqual(ListItem.Property(library),true)</visible><control type="image"><left>28</left><top>210</top><width>128</width><height>30</height><texture colordiffuse="F02E7D32" border="14">round.png</texture></control><control type="label"><left>28</left><top>210</top><width>128</width><height>30</height><align>center</align><aligny>center</aligny><font>@FONT_TINY@</font><textcolor>FFFFFFFF</textcolor><label>$INFO[Window.Property(librarybadge)]</label></control></control>
+<control type="image"><left>7</left><top>5</top><width>170</width><height>250</height><texture colordiffuse="FFF5C518" border="18">ring.png</texture><visible>Control.HasFocus(400)</visible></control>
+</control>
+<control type="label"><left>4</left><top>262</top><width>176</width><height>26</height><align>center</align><font>@FONT_SMALL@</font><textcolor>FFF5C518</textcolor><scroll>true</scroll><label>$INFO[ListItem.Label]</label><visible>Control.HasFocus(400)</visible></control>
+<control type="label"><left>4</left><top>262</top><width>176</width><height>26</height><align>center</align><font>@FONT_SMALL@</font><textcolor>FFFFFFFF</textcolor><scroll>true</scroll><label>$INFO[ListItem.Label]</label><visible>!Control.HasFocus(400)</visible></control>
+<control type="label"><left>4</left><top>288</top><width>176</width><height>24</height><align>center</align><font>@FONT_TINY@</font><textcolor>FFD0D0D0</textcolor><scroll>true</scroll><label>$INFO[ListItem.Label2]</label></control>
+</focusedlayout>
+</control>
+<control type="list" id="300"><left>68</left><top>0</top><width>1852</width><height>320</height><orientation>horizontal</orientation><scrolltime tween="quadratic">200</scrolltime><onup>20</onup><visible>String.IsEqual(Window.Property(tab),photos)</visible>
+<itemlayout width="184" height="320">
+<control type="group">
+<control type="image"><left>-2</left><top>0</top><width>188</width><height>268</height><texture border="30">shadow.png</texture></control>
+<control type="image"><left>12</left><top>10</top><width>160</width><height>240</height><texture colordiffuse="FF262626" border="16">round.png</texture></control>
+<control type="image"><left>12</left><top>10</top><width>160</width><height>240</height><aspectratio scalediffuse="false">scale</aspectratio><fadetime>150</fadetime><texture background="true" diffuse="@MEDIA@/mask_160x240.png" fallback="DefaultActor.png">$INFO[ListItem.Art(thumb)]</texture></control>
+</control>
+</itemlayout>
+<focusedlayout width="184" height="320">
+<control type="group">
+<animation effect="zoom" start="100" end="105" center="92,130" time="160" tween="sine" condition="Control.HasFocus(300)">Conditional</animation>
+<control type="image"><left>-2</left><top>0</top><width>188</width><height>268</height><texture border="30">shadow.png</texture></control>
+<control type="image"><left>12</left><top>10</top><width>160</width><height>240</height><texture colordiffuse="FF262626" border="16">round.png</texture></control>
+<control type="image"><left>12</left><top>10</top><width>160</width><height>240</height><aspectratio scalediffuse="false">scale</aspectratio><fadetime>150</fadetime><texture background="true" diffuse="@MEDIA@/mask_160x240.png" fallback="DefaultActor.png">$INFO[ListItem.Art(thumb)]</texture></control>
+<control type="image"><left>7</left><top>5</top><width>170</width><height>250</height><texture colordiffuse="FFF5C518" border="18">ring.png</texture><visible>Control.HasFocus(300)</visible></control>
+</control>
+</focusedlayout>
+</control>
+</control>
+        <!-- lightbox: one picture over everything, left / right to move, back to close -->
+        <control type="button" id="900">
+            <width>1</width>
+            <height>1</height>
+            <texturefocus />
+            <texturenofocus />
+            <onleft>900</onleft>
+            <onright>900</onright>
+            <onup>900</onup>
+            <ondown>900</ondown>
+        </control>
+        <control type="group">
+            <visible>!String.IsEmpty(Window.Property(lightbox))</visible>
+            <animation effect="fade" time="180">Visible</animation>
+            <animation effect="fade" time="140">Hidden</animation>
+            <control type="image">
+                <width>1920</width>
+                <height>1080</height>
+                <texture colordiffuse="F2050505">white.png</texture>
+            </control>
+            <control type="image">
+                <left>130</left>
+                <top>40</top>
+                <width>1660</width>
+                <height>960</height>
+                <aspectratio>keep</aspectratio>
+                <fadetime>200</fadetime>
+                <texture background="true">$INFO[Window.Property(lightbox)]</texture>
+            </control>
+            <control type="group">
+                <visible>!String.IsEmpty(Window.Property(lightboxmulti))</visible>
+                <control type="image">
+                    <left>40</left>
+                    <top>492</top>
+                    <width>48</width>
+                    <height>72</height>
+                    <texture colordiffuse="B0FFFFFF">arrow_left.png</texture>
+                </control>
+                <control type="image">
+                    <left>1832</left>
+                    <top>492</top>
+                    <width>48</width>
+                    <height>72</height>
+                    <texture colordiffuse="B0FFFFFF">arrow_right.png</texture>
+                </control>
+            </control>
+            <control type="label">
+                <top>1012</top>
+                <width>1920</width>
+                <height>40</height>
+                <align>center</align>
+                <font>@FONT_SMALL@</font>
+                <textcolor>FFBDBDBD</textcolor>
+                <label>$INFO[Window.Property(lightboxcount)]</label>
+            </control>
+        </control>
+    </controls>
+</window>

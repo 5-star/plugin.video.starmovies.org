@@ -510,3 +510,217 @@ msgstr ""
 msgctxt "#30198"
 msgid "Nothing for this day"
 msgstr ""
+
+# Title and person pages (context menu "StarMovies: Info")
+
+msgctxt "#30400"
+msgid "StarMovies: Info"
+msgstr ""
+
+msgctxt "#30401"
+msgid "Connect this addon to StarMovies first (in its settings)"
+msgstr ""
+
+msgctxt "#30402"
+msgid "This title is not on StarMovies"
+msgstr ""
+
+msgctxt "#30403"
+msgid "This person is not on StarMovies"
+msgstr ""
+
+msgctxt "#30404"
+msgid "This item has no IMDb id"
+msgstr ""
+
+msgctxt "#30405"
+msgid "StarMovies did not answer: {0}"
+msgstr ""
+
+msgctxt "#30410"
+msgid "Movie"
+msgstr ""
+
+msgctxt "#30411"
+msgid "TV show"
+msgstr ""
+
+msgctxt "#30412"
+msgid "{0} seasons"
+msgstr ""
+
+msgctxt "#30413"
+msgid "Cast"
+msgstr ""
+
+msgctxt "#30414"
+msgid "Directed by"
+msgstr ""
+
+msgctxt "#30415"
+msgid "Written by"
+msgstr ""
+
+msgctxt "#30416"
+msgid "Play"
+msgstr ""
+
+msgctxt "#30417"
+msgid "Open in the library"
+msgstr ""
+
+msgctxt "#30418"
+msgid "In the library"
+msgstr ""
+
+msgctxt "#30419"
+msgid "Watched"
+msgstr ""
+
+msgctxt "#30420"
+msgid "Your rating"
+msgstr ""
+
+msgctxt "#30421"
+msgid "Filmography"
+msgstr ""
+
+msgctxt "#30423"
+msgid "Photos"
+msgstr ""
+
+msgctxt "#30424"
+msgid "Born"
+msgstr ""
+
+msgctxt "#30425"
+msgid "Died"
+msgstr ""
+
+msgctxt "#30426"
+msgid "{0} years old"
+msgstr ""
+
+msgctxt "#30427"
+msgid "titles"
+msgstr ""
+
+msgctxt "#30429"
+msgid "Following"
+msgstr ""
+
+msgctxt "#30430"
+msgid "No biography."
+msgstr ""
+
+msgctxt "#30431"
+msgid "None of these titles is in the Kodi library."
+msgstr ""
+
+msgctxt "#30432"
+msgid "No titles."
+msgstr ""
+
+msgctxt "#30433"
+msgid "Crew"
+msgstr ""
+
+msgctxt "#30440"
+msgid "Actor"
+msgstr ""
+
+msgctxt "#30441"
+msgid "Actress"
+msgstr ""
+
+msgctxt "#30442"
+msgid "Director"
+msgstr ""
+
+msgctxt "#30443"
+msgid "Writer"
+msgstr ""
+
+msgctxt "#30444"
+msgid "Producer"
+msgstr ""
+
+msgctxt "#30445"
+msgid "Music"
+msgstr ""
+
+msgctxt "#30446"
+msgid "Cinematography"
+msgstr ""
+
+msgctxt "#30447"
+msgid "Editing"
+msgstr ""
+
+msgctxt "#30448"
+msgid "Production design"
+msgstr ""
+
+msgctxt "#30449"
+msgid "Casting"
+msgstr ""
+
+msgctxt "#30450"
+msgid "Self"
+msgstr ""
+
+msgctxt "#30451"
+msgid "Archive footage"
+msgstr ""
+
+msgctxt "#30438"
+msgid "Career"
+msgstr ""
+
+msgctxt "#30452"
+msgid "Daily limit of StarMovies requests reached. Try again tomorrow."
+msgstr ""
+
+msgctxt "#30434"
+msgid "Videos"
+msgstr ""
+
+msgctxt "#30435"
+msgid "Fanart"
+msgstr ""
+
+msgctxt "#30436"
+msgid "Posters"
+msgstr ""
+
+msgctxt "#30437"
+msgid "Install the YouTube add-on to watch the videos."
+msgstr ""
+
+msgctxt "#30460"
+msgid "Trailer"
+msgstr ""
+
+msgctxt "#30461"
+msgid "Teaser"
+msgstr ""
+
+msgctxt "#30462"
+msgid "Clip"
+msgstr ""
+
+msgctxt "#30463"
+msgid "Featurette"
+msgstr ""
+
+msgctxt "#30464"
+msgid "Behind the scenes"
+msgstr ""
+
+msgctxt "#30465"
+msgid "Bloopers"
+msgstr ""
+
+msgctxt "#30466"
+msgid "Opening credits"
+msgstr ""

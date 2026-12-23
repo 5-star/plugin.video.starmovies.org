@@ -26,6 +26,10 @@ Features
 - **Rate** (your current rating is preselected), **mark watched / unwatched** and **add to / remove from your lists**
   (a list of all your lists, those the title belongs to ticked) from every title, in the lists and in the Kodi library
   (context menu *StarMovies*).
+- **StarMovies: Info** (context menu on movies, TV shows, seasons and episodes) – the title page: backdrop,
+  poster, plot, IMDb rating, director, cast, crew, trailers and videos (played with the YouTube add-on), fanart and
+  posters; choosing a person opens theirs: photos, biography and filmography, the titles in the Kodi library
+  highlighted. Pictures open in a lightbox; the windows use the fonts of the current skin.
 - **Keeps StarMovies up to date** – movies and TV shows watched to at least 80%, or marked watched / unwatched in
   the Kodi library, update the site (library or any addon that provides the imdb id).
 - **Synchronise both ways** – settings, with the list of what would change before anything is done.
@@ -44,7 +48,7 @@ API
 ---
 The addon uses the StarMovies Kodi API with `Authorization: Bearer <key>` (`pageSize` up to 500):
 `GET /api/kodi/library`, `/me`, `/lists/{id}`, `/watched`, `/rated`, `/following`, `/people/{nm}/titles`,
-`/titles/{imdb}/lists`; `POST /rating`, `POST /watched`, `PUT` and `DELETE /lists/{id}/items/{imdb}`;
+`/titles/{imdb}`, `/titles/{imdb}/lists`, `/people/{nm}`; `POST /rating`, `POST /watched`, `PUT` and `DELETE /lists/{id}/items/{imdb}`;
 `POST /pair/start` and `GET /pair/{device}` to connect with a code.
 
 Installation
