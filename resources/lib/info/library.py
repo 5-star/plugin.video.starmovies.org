@@ -1,20 +1,29 @@
 # -*- coding: utf-8 -*-
-"""The Kodi video library by IMDb id: {imdb id: LibraryItem}, read once per use of the addon."""
+"""The Kodi video library by IMDb id: {imdb id: LibraryItem}, looked up in the addon's local copy of it."""
 import json
 
 import xbmc
 
+from .. import libindex
 from .api import log, valid_imdb
 
 
 class LibraryItem(object):
 
-    def __init__(self, kind, dbid, path, watched, art):
+    def __init__(self, kind, dbid, path):
         self.kind = kind          # 'movie' / 'tvshow'
         self.dbid = dbid
         self.path = path
-        self.watched = watched
-        self.art = art or {}
+        self._art = None
+
+    @property
+    def art(self):
+        """The item's artwork, asked of Kodi only when it is needed."""
+        if self._art is None:
+            method, key, result = (('VideoLibrary.GetMovieDetails', 'movieid', 'moviedetails') if self.kind == 'movie'
+                                   else ('VideoLibrary.GetTVShowDetails', 'tvshowid', 'tvshowdetails'))
+            self._art = ((jsonrpc(method, {key: self.dbid, 'properties': ['art']}) or {}).get(result) or {}).get('art') or {}
+        return self._art
 
 
 def jsonrpc(method, params=None):
@@ -35,34 +44,14 @@ def imdb_of(item):
     return valid_imdb((item.get('uniqueid') or {}).get('imdb')) or valid_imdb(item.get('imdbnumber'))
 
 
-_index = None
-
-
-def index():
-    global _index
-    if _index is None:
-        found = {}
-        shows = (jsonrpc('VideoLibrary.GetTVShows', {'properties': ['uniqueid', 'imdbnumber', 'file', 'playcount', 'art']})
-                 or {}).get('tvshows') or []
-        for show in shows:
-            imdb = imdb_of(show)
-            if imdb:
-                found[imdb] = LibraryItem('tvshow', show['tvshowid'], show.get('file', ''),
-                                          (show.get('playcount') or 0) > 0, show.get('art'))
-        movies = (jsonrpc('VideoLibrary.GetMovies', {'properties': ['uniqueid', 'imdbnumber', 'file', 'playcount', 'art']})
-                  or {}).get('movies') or []
-        for movie in movies:  # a movie wins over a show with the same id
-            imdb = imdb_of(movie)
-            if imdb:
-                found[imdb] = LibraryItem('movie', movie['movieid'], movie.get('file', ''),
-                                          (movie.get('playcount') or 0) > 0, movie.get('art'))
-        _index = found
-        log('Library: %d titles with an IMDb id' % len(found))
-    return _index
+def lookup_many(imdb_ids):
+    """{imdb id: LibraryItem} of the given ids that are in the library, from the addon's local copy of it (libindex,
+    kept up to date by the service): one small query instead of reading the whole library each time."""
+    return dict((imdb, LibraryItem(kind, dbid, path)) for imdb, (kind, dbid, path) in libindex.lookup(imdb_ids).items())
 
 
 def lookup(imdb_id):
-    return index().get(imdb_id)
+    return lookup_many([imdb_id]).get(imdb_id)
 
 
 def imdb_of_listitem(info):

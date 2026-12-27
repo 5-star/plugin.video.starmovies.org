@@ -5,6 +5,7 @@ A title opens its people (cast and crew); a person opens their titles. Back retu
 Esc / Home closes them all. The data of each title / person is fetched once per use of the addon.
 """
 import datetime
+import threading
 
 import xbmc
 import xbmcaddon
@@ -25,6 +26,11 @@ MAX_DEPTH = 40
 
 IMDB_YELLOW = 'FFF5C518'
 LIBRARY_GREEN = 'FF43A047'
+
+
+# TMDb size of the small portrait pictures (cast, crew, posters, filmography: 160x240 at most on screen): w185 is
+# 185x278, a third of the bytes of w342, so a page with hundreds of people fills in sooner
+THUMB = 'w185'
 
 
 def L(string_id):
@@ -256,7 +262,7 @@ class TitleWindow(_Window):
         if self.directors:
             self.setProperty('directorlabel', L(30414))
             self.setProperty('director', names('directors'))
-            self.setProperty('directorphoto', api.bigger(self.directors[0].get('photo'), 'w342'))
+            self.setProperty('directorphoto', api.bigger(self.directors[0].get('photo'), THUMB))
 
         # two carousels: the cast (with the character) and the crew (one card per person, with all their jobs)
         cast = data.get('cast') or []
@@ -283,7 +289,7 @@ class TitleWindow(_Window):
             for person, label2 in people:
                 item = xbmcgui.ListItem(person.get('name') or '?', label2 if isinstance(label2, str) else ', '.join(label2),
                                         offscreen=True)
-                item.setArt({'thumb': api.bigger(person.get('photo'), 'w342')})
+                item.setArt({'thumb': api.bigger(person.get('photo'), THUMB)})
                 item.setProperty('id', person['id'])
                 items.append(item)
             return items
@@ -307,7 +313,7 @@ class TitleWindow(_Window):
             (200, 30433, cards(crew)),
             (500, 30434, videos),
             (600, 30435, picture_items(self.backdrops, 'w300')),
-            (700, 30436, picture_items(self.posters, 'w342')),
+            (700, 30436, picture_items(self.posters, THUMB)),
         ]
         shown = []
         for control_id, label, items in rows:
@@ -450,7 +456,7 @@ class PersonWindow(_Window):
             if t.get('watched'):
                 label2 = color('• ', 'FF64B5F6') + label2  # watched
             item = xbmcgui.ListItem(t.get('title') or '?', label2, offscreen=True)
-            item.setArt({'thumb': api.bigger(t.get('poster'), 'w342') or (t['lib'].art.get('poster', '') if t['lib'] else '')})
+            item.setArt({'thumb': api.bigger(t.get('poster'), THUMB) or (t['lib'].art.get('poster', '') if t['lib'] else '')})
             item.setProperty('id', t.get('id') or '')
             item.setProperty('library', 'true' if t['lib'] else 'false')
             item.setProperty('tint', 'FFFFFFFF' if t['lib'] else 'FF8C8C8C')
@@ -495,6 +501,28 @@ class PersonWindow(_Window):
 # --------------------------------------------------------------------------
 # Navigation
 # --------------------------------------------------------------------------
+class _Call(threading.Thread):
+    """Runs a function in the background; result() waits for it and returns its value (or raises its error)."""
+
+    def __init__(self, function, *args):
+        super(_Call, self).__init__()
+        self.daemon = True
+        self._function, self._args, self._value, self._error = function, args, None, None
+        self.start()
+
+    def run(self):
+        try:
+            self._value = self._function(*self._args)
+        except Exception as exc:  # handed to the caller
+            self._error = exc
+
+    def result(self):
+        self.join()
+        if self._error is not None:
+            raise self._error
+        return self._value
+
+
 class Navigator(object):
 
     def __init__(self):
@@ -508,12 +536,13 @@ class Navigator(object):
                 if kind == 'title':
                     self.cache[key] = (api.title(ident), library.lookup(ident))
                 else:
+                    # the person and their titles at the same time: two requests, one wait
+                    worker = _Call(api.person_titles, ident)
                     data = api.person(ident)
-                    titles = []
-                    for t in api.person_titles(ident):
-                        t = dict(t)
-                        t['lib'] = library.lookup(t.get('id') or '')
-                        titles.append(t)
+                    titles = [dict(t) for t in worker.result()]
+                    found = library.lookup_many([t.get('id') for t in titles])
+                    for t in titles:
+                        t['lib'] = found.get(t.get('id'))
                     self.cache[key] = (data, titles)
         return self.cache[key]
 
