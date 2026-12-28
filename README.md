@@ -87,6 +87,7 @@ Installation
 
 Release history
 ---------------
+7.3.1 - Follows the new library of StarMovies, no longer kept as lists<br />
 7.3.0 - Send the Kodi library to StarMovies (files, video, audio, subtitles); say whether each subtitle is in sync<br />
 7.0.2 - Pages open faster (the Kodi library is read once into a local database, rebuilt only when it changes); lists are shown as videos, so Kodi's "unwatched only" filter is not shared with the library<br />
 7.0.1 - Lists load 50 titles at a time again (Next page), with the standard sorting (the site's order, title and year)<br />
