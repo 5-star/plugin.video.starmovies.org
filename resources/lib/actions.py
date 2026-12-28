@@ -29,6 +29,8 @@ def report_error(exc):
         if xbmcgui.Dialog().yesno(get_addon().getAddonInfo('name'),
                                   '%s[CR][I]%s[/I][CR][CR]%s' % (_lang(30060), exc, _lang(30061))):
             get_addon().openSettings()
+    elif exc.daily_limit:
+        notify(_lang(30452), error=True)
     else:
         notify('%s (%s)' % (_lang(30062), exc), error=True)
 

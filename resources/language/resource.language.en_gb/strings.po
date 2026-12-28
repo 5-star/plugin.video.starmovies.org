@@ -744,3 +744,159 @@ msgstr ""
 msgctxt "#30471"
 msgid "Brings into the Kodi library the titles you marked as watched and rated on StarMovies. Compare first to see what would change."
 msgstr ""
+
+msgctxt "#30472"
+msgid "Library"
+msgstr ""
+
+msgctxt "#30473"
+msgid "Send the library to StarMovies"
+msgstr ""
+
+msgctxt "#30474"
+msgid "Send automatically when it changes"
+msgstr ""
+
+msgctxt "#30475"
+msgid "Sends the movies and episodes of the Kodi library: path of the file (without user or password), video and audio details and subtitles. Only you see the files. If several Kodis share the same library, turn it on in only one."
+msgstr ""
+
+msgctxt "#30476"
+msgid "Send the Kodi library to StarMovies, with the paths of the files, video and audio details and subtitles?"
+msgstr ""
+
+msgctxt "#30477"
+msgid "%d of %d"
+msgstr ""
+
+msgctxt "#30478"
+msgid "Library sent: %d movies, %d TV shows, %d episodes"
+msgstr ""
+
+msgctxt "#30479"
+msgid "The library is already being sent"
+msgstr ""
+
+msgctxt "#30480"
+msgid "%d files on StarMovies are no longer in this Kodi. Remove them from the site?"
+msgstr ""
+
+msgctxt "#30481"
+msgid "No movies or TV shows with files were found in the library. Nothing was changed on StarMovies."
+msgstr ""
+
+msgctxt "#30482"
+msgid "%d files are missing from the library: send it by hand to confirm"
+msgstr ""
+
+msgctxt "#30483"
+msgid "StarMovies: Subtitles"
+msgstr ""
+
+msgctxt "#30484"
+msgid "In sync"
+msgstr ""
+
+msgctxt "#30485"
+msgid "Out of sync"
+msgstr ""
+
+msgctxt "#30486"
+msgid "Unknown"
+msgstr ""
+
+msgctxt "#30487"
+msgid "Unknown language"
+msgstr ""
+
+msgctxt "#30488"
+msgid "This video has no subtitles"
+msgstr ""
+
+msgctxt "#30489"
+msgid "The folder of the video cannot be read"
+msgstr ""
+
+msgctxt "#30490"
+msgid "inside the video"
+msgstr ""
+
+msgctxt "#30491"
+msgid "%d movies and %d TV shows without IMDb id: choose them in Settings, Library"
+msgstr ""
+
+msgctxt "#30492"
+msgid "Choose them now, from similar titles?"
+msgstr ""
+
+msgctxt "#30493"
+msgid "Send the library first"
+msgstr ""
+
+msgctxt "#30494"
+msgid "All titles are identified"
+msgstr ""
+
+msgctxt "#30495"
+msgid "Titles without IMDb id"
+msgstr ""
+
+msgctxt "#30496"
+msgid "Search with another title"
+msgstr ""
+
+msgctxt "#30497"
+msgid "Write the IMDb id (tt...)"
+msgstr ""
+
+msgctxt "#30498"
+msgid "Leave it out"
+msgstr ""
+
+msgctxt "#30499"
+msgid "Show the %d left out"
+msgstr ""
+
+msgctxt "#30500"
+msgid "That is not an IMDb id"
+msgstr ""
+
+msgctxt "#30501"
+msgid "Titles sent to StarMovies"
+msgstr ""
+
+msgctxt "#30502"
+msgid "Movies and TV shows StarMovies could not identify: choose the right one from similar titles; the page of the title opens to confirm it. The id is also saved in the Kodi library."
+msgstr ""
+
+msgctxt "#30503"
+msgid "Is this the title of the file?"
+msgstr ""
+
+msgctxt "#30504"
+msgid "%s that are not in Kodi (%d): unmark to remove from the site"
+msgstr ""
+
+msgctxt "#30505"
+msgid "%d titles removed from the StarMovies library"
+msgstr ""
+
+msgctxt "#30506"
+msgid "%d titles could not be changed on StarMovies"
+msgstr ""
+
+msgctxt "#30507"
+msgid "Folder: %s"
+msgstr ""
+
+msgctxt "#30508"
+msgid "Kodi: %s"
+msgstr ""
+
+msgctxt "#30509"
+msgid "no folder found"
+msgstr ""
+
+msgctxt "#30510"
+msgid "Kodi: not there"
+msgstr ""

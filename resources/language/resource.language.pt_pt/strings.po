@@ -744,3 +744,159 @@ msgstr "Envia para a tua conta StarMovies os títulos vistos e avaliados na bibl
 msgctxt "#30471"
 msgid "Brings into the Kodi library the titles you marked as watched and rated on StarMovies. Compare first to see what would change."
 msgstr "Traz para a biblioteca do Kodi os títulos que marcaste como vistos e avaliaste no StarMovies. Compara antes para ver o que mudaria."
+
+msgctxt "#30472"
+msgid "Library"
+msgstr "Biblioteca"
+
+msgctxt "#30473"
+msgid "Send the library to StarMovies"
+msgstr "Enviar a biblioteca para o StarMovies"
+
+msgctxt "#30474"
+msgid "Send automatically when it changes"
+msgstr "Enviar automaticamente quando mudar"
+
+msgctxt "#30475"
+msgid "Sends the movies and episodes of the Kodi library: path of the file (without user or password), video and audio details and subtitles. Only you see the files. If several Kodis share the same library, turn it on in only one."
+msgstr "Envia os filmes e episódios da biblioteca do Kodi: caminho do ficheiro (sem utilizador nem senha), dados de vídeo e áudio e legendas. Só tu vês os ficheiros. Se vários Kodis partilham a mesma biblioteca, liga isto só num."
+
+msgctxt "#30476"
+msgid "Send the Kodi library to StarMovies, with the paths of the files, video and audio details and subtitles?"
+msgstr "Enviar a biblioteca do Kodi para o StarMovies, com os caminhos dos ficheiros, dados de vídeo e áudio e legendas?"
+
+msgctxt "#30477"
+msgid "%d of %d"
+msgstr "%d de %d"
+
+msgctxt "#30478"
+msgid "Library sent: %d movies, %d TV shows, %d episodes"
+msgstr "Biblioteca enviada: %d filmes, %d séries, %d episódios"
+
+msgctxt "#30479"
+msgid "The library is already being sent"
+msgstr "A biblioteca já está a ser enviada"
+
+msgctxt "#30480"
+msgid "%d files on StarMovies are no longer in this Kodi. Remove them from the site?"
+msgstr "%d ficheiros do StarMovies já não estão neste Kodi. Retirá-los do site?"
+
+msgctxt "#30481"
+msgid "No movies or TV shows with files were found in the library. Nothing was changed on StarMovies."
+msgstr "Não foram encontrados filmes nem séries com ficheiros na biblioteca. Nada mudou no StarMovies."
+
+msgctxt "#30482"
+msgid "%d files are missing from the library: send it by hand to confirm"
+msgstr "Faltam %d ficheiros na biblioteca: envia-a à mão para confirmar"
+
+msgctxt "#30483"
+msgid "StarMovies: Subtitles"
+msgstr "StarMovies: Legendas"
+
+msgctxt "#30484"
+msgid "In sync"
+msgstr "Sincronizada"
+
+msgctxt "#30485"
+msgid "Out of sync"
+msgstr "Dessincronizada"
+
+msgctxt "#30486"
+msgid "Unknown"
+msgstr "Desconhecido"
+
+msgctxt "#30487"
+msgid "Unknown language"
+msgstr "Língua desconhecida"
+
+msgctxt "#30488"
+msgid "This video has no subtitles"
+msgstr "Este vídeo não tem legendas"
+
+msgctxt "#30489"
+msgid "The folder of the video cannot be read"
+msgstr "Não foi possível ler a pasta do vídeo"
+
+msgctxt "#30490"
+msgid "inside the video"
+msgstr "dentro do vídeo"
+
+msgctxt "#30491"
+msgid "%d movies and %d TV shows without IMDb id: choose them in Settings, Library"
+msgstr "%d filmes e %d séries sem id do IMDb: escolhe-os nas Definições, Biblioteca"
+
+msgctxt "#30492"
+msgid "Choose them now, from similar titles?"
+msgstr "Escolher agora, entre títulos parecidos?"
+
+msgctxt "#30493"
+msgid "Send the library first"
+msgstr "Envia primeiro a biblioteca"
+
+msgctxt "#30494"
+msgid "All titles are identified"
+msgstr "Todos os títulos estão identificados"
+
+msgctxt "#30495"
+msgid "Titles without IMDb id"
+msgstr "Títulos sem id do IMDb"
+
+msgctxt "#30496"
+msgid "Search with another title"
+msgstr "Procurar com outro título"
+
+msgctxt "#30497"
+msgid "Write the IMDb id (tt...)"
+msgstr "Escrever o id do IMDb (tt...)"
+
+msgctxt "#30498"
+msgid "Leave it out"
+msgstr "Deixar de fora"
+
+msgctxt "#30499"
+msgid "Show the %d left out"
+msgstr "Mostrar os %d deixados de fora"
+
+msgctxt "#30500"
+msgid "That is not an IMDb id"
+msgstr "Isso não é um id do IMDb"
+
+msgctxt "#30501"
+msgid "Titles sent to StarMovies"
+msgstr "Títulos enviados para o StarMovies"
+
+msgctxt "#30502"
+msgid "Movies and TV shows StarMovies could not identify: choose the right one from similar titles; the page of the title opens to confirm it. The id is also saved in the Kodi library."
+msgstr "Filmes e séries que o StarMovies não conseguiu identificar: escolhe o certo entre títulos parecidos; a página do título abre para confirmares. O id fica também gravado na biblioteca do Kodi."
+
+msgctxt "#30503"
+msgid "Is this the title of the file?"
+msgstr "É este o título do ficheiro?"
+
+msgctxt "#30504"
+msgid "%s that are not in Kodi (%d): unmark to remove from the site"
+msgstr "%s que não estão no Kodi (%d): desmarca para retirar do site"
+
+msgctxt "#30505"
+msgid "%d titles removed from the StarMovies library"
+msgstr "%d títulos retirados da biblioteca do StarMovies"
+
+msgctxt "#30506"
+msgid "%d titles could not be changed on StarMovies"
+msgstr "%d títulos não puderam ser alterados no StarMovies"
+
+msgctxt "#30507"
+msgid "Folder: %s"
+msgstr "Pasta: %s"
+
+msgctxt "#30508"
+msgid "Kodi: %s"
+msgstr "Kodi: %s"
+
+msgctxt "#30509"
+msgid "no folder found"
+msgstr "sem pasta encontrada"
+
+msgctxt "#30510"
+msgid "Kodi: not there"
+msgstr "Kodi: não está"

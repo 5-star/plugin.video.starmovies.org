@@ -158,6 +158,44 @@
 			</group>
 		</category>
 
+		<category id="library" label="30472" help="30475">
+			<group id="library_send" label="30473">
+				<setting id="library_send_now" type="action" label="30473" help="30475">
+					<level>0</level>
+					<data>RunPlugin(plugin://plugin.video.starmovies.org/?action=sendlibrary)</data>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+					<control type="button" format="action">
+						<close>false</close>
+					</control>
+				</setting>
+				<setting id="library_match" type="action" label="30495" help="30502">
+					<level>0</level>
+					<data>RunPlugin(plugin://plugin.video.starmovies.org/?action=matchlibrary)</data>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+					<control type="button" format="action">
+						<close>false</close>
+					</control>
+				</setting>
+				<setting id="library_auto" type="boolean" label="30474" help="30475">
+					<level>0</level>
+					<default>false</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="device_id" type="string" label="" help="">
+					<level>4</level>
+					<default/>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+					<control type="edit" format="string"/>
+				</setting>
+			</group>
+		</category>
+
 		<category id="context" label="30467" help="30469">
 			<group id="context_items" label="30468">
 				<setting id="ctx_info" type="boolean" label="30400" help="30469">
@@ -171,6 +209,11 @@
 					<control type="toggle"/>
 				</setting>
 				<setting id="ctx_lists" type="boolean" label="30179" help="30469">
+					<level>0</level>
+					<default>true</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="ctx_subs" type="boolean" label="30483" help="30469">
 					<level>0</level>
 					<default>true</default>
 					<control type="toggle"/>

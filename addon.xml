@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.starmovies.org" name="Star Movies" version="7.2.2" provider-name="Luis Rodrigues">
+<addon id="plugin.video.starmovies.org" name="Star Movies" version="7.3.0" provider-name="Luis Rodrigues">
 	<requires>
 		<import addon="xbmc.python" version="3.0.1"/>
 		<import addon="plugin.video.youtube" optional="true"/>
@@ -21,6 +21,10 @@
 				<label>30179</label>
 				<visible>[String.IsEqual(ListItem.DBTYPE,movie) | String.IsEqual(ListItem.DBTYPE,tvshow)] + !String.StartsWith(Container.FolderPath,plugin://plugin.video.starmovies.org) + !String.IsEqual(Window(Home).Property(starmovies.ctx.lists),off)</visible>
 			</item>
+			<item library="context_subtitles.py">
+				<label>30483</label>
+				<visible>[String.IsEqual(ListItem.DBTYPE,movie) | String.IsEqual(ListItem.DBTYPE,episode)] + !String.IsEmpty(ListItem.DBID) + !String.StartsWith(Container.FolderPath,plugin://plugin.video.starmovies.org) + !String.IsEqual(Window(Home).Property(starmovies.ctx.subs),off)</visible>
+			</item>
 		</menu>
 	</extension>
 	<extension point="xbmc.service" library="service.py" />
@@ -35,7 +39,14 @@
 		<license>GPL-3.0-only</license>
 		<website>https://www.starmovies.org</website>
 		<source>https://github.com/5-star/plugin.video.starmovies.org</source>
-		<news>7.2.2
+		<news>7.3.0
+- Settings, Library: send your Kodi library to StarMovies (movies and episodes with the path of the file, video and audio details and subtitles), now or automatically when something is added, changed or removed (only the differences are sent); off until you turn it on
+- What Kodi does not know is read from the header of the files: size, bitrate, names and languages of the tracks, format of the subtitles, HDR; the language of subtitle files is recognised by their text
+- Titles without IMDb id: choose the right one from similar titles
+- After sending everything, the titles of the site that are not in Kodi are listed, all marked: unmark one to remove it from the site
+- Context menu "StarMovies: Subtitles" on movies and episodes: say whether each subtitle is in sync, out of sync or unknown; the site shows it
+
+7.2.2
 - StarMovies: Info opens faster: the Kodi library is looked up in the addon's local copy of it instead of being read whole each time, a person and their titles are asked of the site at the same time, and the small pictures are loaded in a lighter size
 
 7.2.1

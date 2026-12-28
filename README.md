@@ -32,6 +32,15 @@ Features
   highlighted. Pictures open in a lightbox; the windows use the fonts of the current skin.
 - **Keeps StarMovies up to date** – movies and TV shows watched to at least 80%, or marked watched / unwatched in
   the Kodi library, update the site (library or any addon that provides the imdb id).
+- **Your library on StarMovies** (settings, off until you turn it on) – sends the movies and episodes of the Kodi
+  library: path of the file (never the user / password of a network share), size, video and audio details and subtitles
+  with their language. What Kodi does not know is read from the header of each .mkv / .mp4, once. Only you see the files. On two Kodis that share one library, turn it on in only one.
+  Automatically, only what was added, changed or removed is sent. Titles without an IMDb id are listed in the settings,
+  to choose the right one from similar titles; the id is also saved in the Kodi library.
+  After sending everything by hand, the titles of the site's library that are not in Kodi are listed: unmark one to
+  remove it from the site.
+- **StarMovies: Subtitles** (context menu on movies and episodes) – say whether each subtitle is in sync, out of sync
+  or unknown; the site shows it.
 - **Synchronise both ways** – settings, with the list of what would change before anything is done.
 
 Settings
@@ -49,6 +58,8 @@ API
 The addon uses the StarMovies Kodi API with `Authorization: Bearer <key>` (`pageSize` up to 500):
 `GET /api/kodi/library`, `/me`, `/lists/{id}`, `/watched`, `/rated`, `/following`, `/people/{nm}/titles`,
 `/titles/{imdb}`, `/titles/{imdb}/lists`, `/people/{nm}`; `POST /rating`, `POST /watched`, `PUT` and `DELETE /lists/{id}/items/{imdb}`;
+`POST /library/items`, `/library/finish`, `/library/changes` and
+`/library/subtitle` for the files, `GET /similar` for the titles without id;
 `POST /pair/start` and `GET /pair/{device}` to connect with a code.
 
 Installation
@@ -76,6 +87,7 @@ Installation
 
 Release history
 ---------------
+7.3.0 - Send the Kodi library to StarMovies (files, video, audio, subtitles); say whether each subtitle is in sync<br />
 7.0.2 - Pages open faster (the Kodi library is read once into a local database, rebuilt only when it changes); lists are shown as videos, so Kodi's "unwatched only" filter is not shared with the library<br />
 7.0.1 - Lists load 50 titles at a time again (Next page), with the standard sorting (the site's order, title and year)<br />
 7.0.0 - Rewritten for Kodi 20+ with the new StarMovies API: connect with a code (www.starmovies.org/link) or API key,

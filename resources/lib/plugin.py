@@ -10,9 +10,9 @@ import xbmcgui
 import xbmcplugin
 import xbmcvfs
 
-from . import actions, libindex, overlay
+from . import actions, libindex, library_export, overlay
 from .starapi import (ADDON_ID, ApiError, account_name, birthdays, episode_label, following_people, get_addon, has_key,
-                      jsonrpc, library_menu, list_page, me, memory_lane, person_titles, to_int, valid_imdb)
+                      jsonrpc, library_menu, list_page, log, me, memory_lane, person_titles, to_int, valid_imdb)
 
 
 # Every list of titles and people is declared as generic videos. Kodi keeps its "unwatched only" filter per
@@ -76,6 +76,8 @@ class Plugin(object):
         if exc.unauthorized:
             return [self.message_item('[B]%s[/B]' % self.lang(30060), '%s[CR][CR]%s' % (exc, self.lang(30061)),
                                       build_url(action='settings'), 'DefaultIconError.png')]
+        if exc.daily_limit:
+            return [self.message_item('[B]%s[/B]' % self.lang(30452), str(exc), build_url(action='refresh'), 'DefaultIconError.png')]
         return [self.message_item('[B]%s[/B]' % self.lang(30062), '%s[CR][CR]%s' % (exc, self.lang(30064)),
                                   build_url(action='refresh'), 'DefaultIconError.png')]
 
@@ -423,6 +425,52 @@ class Plugin(object):
                               self.params.get('watched') == '1', year=to_int(self.params.get('year'))):
             xbmc.executebuiltin('Container.Refresh')
 
+    def do_info(self):
+        """The page of a title, asked for by another add-on (myKodi). state: a property of the Home window that says
+        'open' while the page is open and is cleared when it closes."""
+        home, state = xbmcgui.Window(10000), self.params.get('state', '')
+        try:
+            if state:
+                home.setProperty(state, 'open')
+            imdb = valid_imdb(self.params.get('imdb'))
+            if imdb and actions.ensure_key():
+                from .info import windows
+                windows.Navigator().run('title', imdb)
+        finally:
+            if state:
+                home.clearProperty(state)
+
+    def _for_addon(self, work):
+        """Something asked for by another add-on, without windows. state: as in do_info; the property <state>.answer gets
+        what went wrong, or nothing."""
+        home, state, answer = xbmcgui.Window(10000), self.params.get('state', ''), ''
+        try:
+            if state:
+                home.setProperty(state, 'open')
+            if has_key():
+                work()
+            else:
+                answer = self.lang(30063)
+        except ApiError as exc:
+            answer = self.lang(30452) if exc.daily_limit else str(exc)
+        except Exception as exc:  # the other add-on is waiting for an answer
+            answer = repr(exc)
+        finally:
+            if answer:
+                log('%s: %s' % (self.params.get('action'), answer), xbmc.LOGWARNING)
+            if state:
+                home.setProperty(state + '.answer', answer)
+                home.clearProperty(state)
+
+    def do_library_export(self):
+        """The library of the site (its Movies and Shows lists) to a file, for myKodi to compare with Kodi."""
+        self._for_addon(library_export.export)
+
+    def do_library_set(self):
+        """Put a title in the library of the site (keep=1) or take it out. kind: movies or shows."""
+        self._for_addon(lambda: library_export.change(self.params.get('kind'), valid_imdb(self.params.get('imdb')),
+                                                      self.params.get('keep') == '1'))
+
     def do_rate(self):
         imdb = valid_imdb(self.params.get('imdb'))
         if imdb and actions.rate_dialog(imdb, self.params.get('title', '')):
@@ -468,6 +516,16 @@ class Plugin(object):
     def do_receive(self):
         from .sync import run_receive
         run_receive(self.params.get('what', 'watched'))
+
+    def do_sendlibrary(self):
+        """Settings button: sends the Kodi library (files, video, audio, subtitles)."""
+        from .collection import run_send
+        run_send()
+
+    def do_matchlibrary(self):
+        """Settings button: choose the title of the library items without imdb id."""
+        from .collection import run_match
+        run_match()
 
     def do_noop(self):
         pass

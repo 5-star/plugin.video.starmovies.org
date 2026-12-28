@@ -50,6 +50,10 @@ class ApiError(Exception):
     def unauthorized(self):
         return self.status in (401, 403)
 
+    @property
+    def daily_limit(self):
+        return self.status == 429
+
 
 # --------------------------------------------------------------------------
 # Kodi helpers

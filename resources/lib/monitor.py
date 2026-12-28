@@ -14,7 +14,7 @@ import time
 import xbmc
 import xbmcgui
 
-from . import libindex
+from . import collection, libindex
 from .starapi import (ApiError, episode_label, furthest_episodes, get_addon, has_key, imdb_of, is_muted, jsonrpc, log,
                       set_watched, setting_bool, to_int, valid_imdb)
 
@@ -29,7 +29,8 @@ LIBRARY_TYPES = {'movie': DETAILS['movie'], 'episode': DETAILS['episode'],
                  'season': ('VideoLibrary.GetSeasonDetails', 'seasonid', 'seasondetails'),
                  'tvshow': ('VideoLibrary.GetTVShowDetails', 'tvshowid', 'tvshowdetails')}
 # context menu items: setting -> Home window property read by their <visible> in addon.xml ("off" hides the item)
-CONTEXT_ITEMS = {'ctx_info': 'starmovies.ctx.info', 'ctx_rate': 'starmovies.ctx.rate', 'ctx_lists': 'starmovies.ctx.lists'}
+CONTEXT_ITEMS = {'ctx_info': 'starmovies.ctx.info', 'ctx_rate': 'starmovies.ctx.rate', 'ctx_lists': 'starmovies.ctx.lists',
+                 'ctx_subs': 'starmovies.ctx.subs'}
 
 
 DEDUPE_SECONDS = 120
@@ -77,6 +78,8 @@ class LibraryMonitor(xbmc.Monitor):
     def __init__(self):
         super(LibraryMonitor, self).__init__()
         self._rebuild_timer = None
+        self._pending = self._send_id = None
+        self._timer_lock = threading.Lock()
         self._queue = queue.Queue()
         threading.Thread(target=self._worker, daemon=True).start()
 
@@ -86,11 +89,7 @@ class LibraryMonitor(xbmc.Monitor):
     def onNotification(self, sender, method, data):
         if method in LIBRARY_CHANGES:  # the local copy of the library is rebuilt once things settle
             libindex.mark_dirty()
-            if self._rebuild_timer:
-                self._rebuild_timer.cancel()
-            self._rebuild_timer = threading.Timer(REBUILD_DELAY, libindex.refresh)
-            self._rebuild_timer.daemon = True
-            self._rebuild_timer.start()
+            self._changes_settle(self._library_changed)
             return
         if method != 'VideoLibrary.OnUpdate' or is_muted():
             return
@@ -98,11 +97,40 @@ class LibraryMonitor(xbmc.Monitor):
             payload = json.loads(data)
             item = payload.get('item') or {}
             media_type, dbid = item.get('type'), to_int(item.get('id'), -1)
+            if media_type in LIBRARY_TYPES and 'playcount' not in payload:
+                self._changes_settle()  # added, edited, or its video and audio details were read
             if media_type not in LIBRARY_TYPES or dbid < 0 or 'playcount' not in payload:
                 return  # resume points and the like carry no playcount
             self._queue.put((media_type, dbid, to_int(payload['playcount']) > 0))
         except (ValueError, TypeError, AttributeError) as exc:
             log('Ignored library notification: %s' % exc)
+
+    def _changes_settle(self, action=None):
+        """Runs action (default: only send the library) once there are no more changes. A pending rebuild is kept."""
+        with self._timer_lock:
+            if self._rebuild_timer:
+                self._rebuild_timer.cancel()
+            self._pending = action or self._pending or self._send_library
+            self._rebuild_timer = threading.Timer(REBUILD_DELAY, self._settled)
+            self._rebuild_timer.daemon = True
+            self._rebuild_timer.start()
+
+    def _settled(self):
+        with self._timer_lock:
+            action, self._pending = self._pending, None
+        if action:
+            action()
+
+    def _library_changed(self):
+        libindex.refresh()
+        self._send_library()
+
+    def _send_library(self):
+        """While Kodi scans, plays or is already sending, tries again later; a newer change takes over the wait."""
+        self._send_id = mine = object()
+        while not collection.run_auto(True, self.abortRequested):
+            if self.waitForAbort(60) or self._send_id is not mine:
+                return
 
     def _worker(self):
         while not self.abortRequested():
@@ -238,6 +266,17 @@ class WatchTracker(xbmc.Player):
         return info
 
 
+def _daily_library(monitor):
+    """At startup, what changed while this Kodi was off; then once a day the subtitles added next to the files, which
+    do not change the Kodi library."""
+    wait, startup = STARTUP_DELAY * 4, True
+    while not monitor.waitForAbort(wait):
+        if collection.run_auto(startup, monitor.abortRequested):
+            startup, wait = False, 3600
+        else:
+            wait = 60
+
+
 def run():
     publish_context_items()
     monitor = LibraryMonitor()
@@ -246,6 +285,9 @@ def run():
     startup = threading.Timer(STARTUP_DELAY, libindex.refresh)  # the first page then finds the library copy ready
     startup.daemon = True
     startup.start()
+    daily = threading.Thread(target=_daily_library, args=(monitor,))
+    daily.daemon = True
+    daily.start()
     while not monitor.abortRequested():
         tracker.update_position()
         if monitor.waitForAbort(1):
