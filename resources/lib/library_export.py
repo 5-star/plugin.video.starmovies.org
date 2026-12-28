@@ -24,9 +24,9 @@ def change(kind, imdb, keep):
     list_id = next((item['id'] for item in library_menu().get('library') or [] if item['key'] == kind), None)
     if not imdb or not list_id:
         raise ApiError(get_addon().getLocalizedString(30402), 404)
-    if keep:
-        try:  # the site takes any id: one it does not know would be a line that nobody sees
+    try:
+        if keep and list_id != kind:  # an older site takes any id: one it does not know would be a line that nobody sees
             request('GET', '/api/kodi/titles/%s' % quote(imdb, safe=''))
-        except ApiError as exc:
-            raise ApiError(get_addon().getLocalizedString(30402), 404) if exc.status == 404 else exc
-    (list_add if keep else list_remove)(list_id, imdb)
+        (list_add if keep else list_remove)(list_id, imdb)
+    except ApiError as exc:
+        raise ApiError(get_addon().getLocalizedString(30402), 404) if exc.status == 404 else exc

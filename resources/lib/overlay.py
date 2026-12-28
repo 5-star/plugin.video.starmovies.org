@@ -2,7 +2,7 @@
 """Extra information shown beside a title: your rating and the lists it belongs to.
 
 Read from the site once and kept for a few minutes (the same cache as the synchronisation)."""
-from .starapi import ApiError, library_menu, list_page
+from .starapi import LIBRARY, ApiError, get_addon, library_menu, list_page
 from .sync import cache_read, cache_write  # noqa: F401 (also used by the screens)
 
 PAGE = 500  # titles per request
@@ -44,7 +44,7 @@ def memberships():
                 continue
             for title in read_all(entry['id']):
                 if title['id']:
-                    found.setdefault(title['id'], []).append(entry['name'])
+                    found.setdefault(title['id'], []).append(get_addon().getLocalizedString(30139) if entry['key'] in LIBRARY else entry['name'])
         return found
     return cached('membership', load)
 

@@ -6,6 +6,8 @@ Authentication: an API key (sm_...) sent as "Authorization: Bearer <key>".
     GET  /api/kodi/me                    validates the key
     GET  /api/kodi/lists                 lists of the account
     GET  /api/kodi/lists/{id}?pageNum=N  50 entries per page
+    GET  /api/kodi/library/movies        the personal library, in pages like a list; also /library/shows
+    PUT  /api/kodi/library/titles/{tt}   the user has the title; DELETE: no longer
     POST /api/kodi/rating                {imdbId, rating}       rating 1-10, null removes
     POST /api/kodi/watched               {imdbId, watched, date?}
 
@@ -35,7 +37,10 @@ SMART_LISTS = {  # virtual lists -> route
     'rated': '/api/kodi/rated?pageNum=%d',
     'following': '/api/kodi/following?pageNum=%d&novidades=false',
     'news': '/api/kodi/following?pageNum=%d&novidades=true',
+    'movies': '/api/kodi/library/movies?pageNum=%d',
+    'shows': '/api/kodi/library/shows?pageNum=%d',
 }
+LIBRARY = ('movies', 'shows')  # the personal library: kept by the site apart from the lists
 TIMEOUT = 20
 IMDB_RE = re.compile(r'^tt\d{5,}$')
 
@@ -308,16 +313,20 @@ def lists():
 def library_menu():
     """Main menu from GET /api/kodi/library: {'activity': [...], 'library': [...], 'lists': [...]}.
 
-    Entries are identified by key (watched, rated, following, movies, shows), never by name.
+    Entries are identified by key (watched, rated, following, movies, shows), never by name. The id of movies and shows
+    is their key; a site from before the library left the lists still gives the number of a list, which works the same.
     """
     data = request('GET', '/api/kodi/library')
-    return dict((group, [normalize_list(item) for item in as_list(data, group)])
+    menu = dict((group, [normalize_list(item) for item in as_list(data, group)])
                 for group in ('activity', 'library', 'lists'))
+    for item in menu['library']:
+        item['id'] = item['id'] or item['key']
+    return menu
 
 
 def list_page(list_id, page=1, size=0):
     """(entries, has_more)."""
-    if list_id in SMART_LISTS:  # virtual lists: watched, rated
+    if list_id in SMART_LISTS:  # virtual lists: watched, rated, library
         path = SMART_LISTS[list_id] % page
     else:
         path = '/api/kodi/lists/%s?pageNum=%d' % (quote(str(list_id), safe=''), page)
@@ -380,27 +389,41 @@ def person_titles(person_id):
         entry['date'] = ''  # watchedDate is only a marker here; the screen shows roles instead
         entry['subtitle'] = ', '.join(entry['roles'])
         if entry['id']:
-            memberships[entry['id']] = [names[to_int(i)] for i in entry['list_ids'] if to_int(i) in names]
+            memberships[entry['id']] = ([get_addon().getLocalizedString(30139)] if pick(item, 'inLibrary') else []) + [
+                names[to_int(i)] for i in entry['list_ids'] if to_int(i) in names]
         entries.append(entry)
     return entries, memberships
 
 
 def title_lists(imdb_id):
-    """Every list of the user for a title: [{id, name, contains}] from GET /api/kodi/titles/{imdb}/lists."""
+    """Every list of the user for a title: [{id, name, contains, library}] from GET /api/kodi/titles/{imdb}/lists. The
+    personal library is the first one; the site knows whether the title is a movie or a TV show."""
     data = request('GET', '/api/kodi/titles/%s/lists' % quote(imdb_id, safe=''))
-    return [{'id': pick(item, 'id', 'listId'), 'name': pick(item, 'name', 'nome', 'title') or '?',
+    has = pick(data, 'inLibrary')
+    library = [] if has is None else [{'id': LIBRARY[0], 'name': get_addon().getLocalizedString(30511), 'contains': bool(has),
+                                       'library': True}]
+    return library + [{'id': pick(item, 'id', 'listId'), 'name': pick(item, 'name', 'nome', 'title') or '?',
              'contains': bool(pick(item, 'contains', default=False)),
-             'library': str(pick(item, 'library', 'key', default='') or '') in ('movies', 'shows')}  # personal library
+             'library': str(pick(item, 'library', 'key', default='') or '') in LIBRARY}  # an older site
             for item in as_list(data, 'lists', 'items', 'data', 'results')]
 
 
+def _item_path(list_id, imdb_id):
+    if list_id in LIBRARY:
+        return '/api/kodi/library/titles/%s' % quote(imdb_id, safe='')
+    return '/api/kodi/lists/%s/items/%s' % (quote(str(list_id), safe=''), quote(imdb_id, safe=''))
+
+
 def list_add(list_id, imdb_id):
-    request('PUT', '/api/kodi/lists/%s/items/%s' % (quote(str(list_id), safe=''), quote(imdb_id, safe='')))
+    """list_id: of a list, or movies / shows for the personal library."""
+    request('PUT', _item_path(list_id, imdb_id))
     drop_remote_cache()
 
 
 def list_remove(list_id, imdb_id):
-    request('DELETE', '/api/kodi/lists/%s/items/%s' % (quote(str(list_id), safe=''), quote(imdb_id, safe='')))
+    """The same. A title whose file Kodi still has is hidden in the library: sending it again does not bring it back,
+    list_add does."""
+    request('DELETE', _item_path(list_id, imdb_id))
     drop_remote_cache()
 
 

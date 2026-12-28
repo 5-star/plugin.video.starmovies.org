@@ -463,7 +463,7 @@ class Plugin(object):
                 home.clearProperty(state)
 
     def do_library_export(self):
-        """The library of the site (its Movies and Shows lists) to a file, for myKodi to compare with Kodi."""
+        """The library of the site to a file, for myKodi to compare with Kodi."""
         self._for_addon(library_export.export)
 
     def do_library_set(self):

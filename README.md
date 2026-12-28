@@ -56,8 +56,8 @@ its date and replaces differing ratings; nothing is marked as unwatched.
 API
 ---
 The addon uses the StarMovies Kodi API with `Authorization: Bearer <key>` (`pageSize` up to 500):
-`GET /api/kodi/library`, `/me`, `/lists/{id}`, `/watched`, `/rated`, `/following`, `/people/{nm}/titles`,
-`/titles/{imdb}`, `/titles/{imdb}/lists`, `/people/{nm}`; `POST /rating`, `POST /watched`, `PUT` and `DELETE /lists/{id}/items/{imdb}`;
+`GET /api/kodi/library`, `/library/movies`, `/library/shows`, `/me`, `/lists/{id}`, `/watched`, `/rated`, `/following`, `/people/{nm}/titles`,
+`/titles/{imdb}`, `/titles/{imdb}/lists`, `/people/{nm}`; `POST /rating`, `POST /watched`, `PUT` and `DELETE /lists/{id}/items/{imdb}` and `/library/titles/{imdb}`;
 `POST /library/items`, `/library/finish`, `/library/changes` and
 `/library/subtitle` for the files, `GET /similar` for the titles without id;
 `POST /pair/start` and `GET /pair/{device}` to connect with a code.

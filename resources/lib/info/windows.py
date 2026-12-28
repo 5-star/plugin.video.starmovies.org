@@ -243,8 +243,9 @@ class TitleWindow(_Window):
             ratings.append(color(('%s %s' % (L(30419), date_text(data.get('watchedDate')))).strip(), 'FF64B5F6'))
         if lib:
             ratings.append(color(L(30418), LIBRARY_GREEN))
-        if data.get('lists'):
-            ratings.append(grey(', '.join(data['lists'])))
+        lists = (['StarMovies: ' + L(30139)] if data.get('inLibrary') else []) + (data.get('lists') or [])
+        if lists:
+            ratings.append(grey(', '.join(lists)))
         self.setProperty('ratings', '     '.join(ratings))
 
         def names(key):

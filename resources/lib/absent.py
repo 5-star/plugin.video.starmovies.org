@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
-"""The titles of the library of the site (its Movies and Shows lists) that are not in this Kodi, shown after everything
-is sent. All are marked: the ones the user unmarks leave the library of the site.
+"""The titles of the library of the site that are not in this Kodi, shown after everything is sent. All are marked: the ones the user unmarks leave the library of the site.
 
-Closing a run takes out of those lists what the addon had put there and Kodi no longer has. Here the user decides: what
-stays marked is put back. The folder of each title is shown when there is one: a title may only seem to be missing because
+Closing a run takes out of that library the files that Kodi no longer has, and their titles. Here the user decides: what
+stays marked is put back, as a title the user has without a file. The folder of each title is shown when there is one: a title may only seem to be missing because
 Kodi took its file for another title.
 """
 import re
@@ -17,7 +16,7 @@ from . import actions, matching
 from .subtitles import first_file, split_path
 from .starapi import ApiError, get_addon, library_menu, list_add, list_page, list_remove, log, to_int
 
-KINDS = (('movies', 342, 'DefaultMovies.png'), ('shows', 20343, 'DefaultTVShows.png'))  # key of the list, Kodi string, icon
+KINDS = (('movies', 342, 'DefaultMovies.png'), ('shows', 20343, 'DefaultTVShows.png'))  # key of the part of the library, Kodi string, icon
 
 
 ROOT_FOLDERS = 5  # a folder with this many titles inside is one of the folders of the collection
