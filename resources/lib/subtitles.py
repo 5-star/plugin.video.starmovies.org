@@ -2,7 +2,7 @@
 """Subtitles of the library videos, and the state the user gives each one: synced, unsynced or unknown.
 
 Only the user says whether a subtitle is in sync (context menu "StarMovies: Subtitles"); nothing is guessed. The states
-are kept here, in the addon's profile, and sent to the site when marked and with the library.
+are kept here, in the addon's profile, and sent to the site when marked; what could not be sent goes before the library.
 """
 import json
 import os
@@ -166,7 +166,8 @@ def read(video, streamdetails, folders, states, files):
         sub['path'] = clean_path(sub['path']) if sub['path'] else None
         mark = marked.get(_key(sub, index)) or {}
         # another file with the same name (a new download) is another subtitle
-        sub['syncState'] = mark.get('state', 'unknown') if mark.get('size') == sub['size'] else 'unknown'
+        # None: not marked in this Kodi, the site keeps what it has (another Kodi may have marked it)
+        sub['syncState'] = mark.get('state') if mark.get('size') == sub['size'] else None
     return found
 
 
@@ -207,16 +208,35 @@ def load_states():
     return read_json(_states_path())
 
 
-def save_state(video, sub, index, state):
+def save_state(video, sub, index, state, pending=None):
+    """pending: the request the site has not taken yet."""
     states = load_states()
-    marks = states.setdefault(clean_path(video), {})
-    if state == 'unknown':
-        marks.pop(_key(sub, index), None)
-    else:
-        marks[_key(sub, index)] = {'state': state, 'size': sub['size']}
-    if not marks:
-        del states[clean_path(video)]
+    mark = {'state': state, 'size': sub['size']}
+    if pending:
+        mark['pending'] = pending
+    states.setdefault(clean_path(video), {})[_key(sub, index)] = mark
     write_json(_states_path(), states)
+
+
+def _send_state(body):
+    """True when the site has it."""
+    from .collection import library_id
+    try:
+        return bool(request('POST', '/api/kodi/library/subtitle', dict(body, deviceId=library_id())).get('updated'))
+    except ApiError as exc:
+        log('Subtitle state kept in Kodi, not sent: %s' % exc, xbmc.LOGWARNING)
+        return False
+
+
+def send_pending():
+    """The states the site did not get when they were marked."""
+    states, changed = load_states(), False
+    for mark in [m for marks in states.values() for m in marks.values() if m.get('pending')]:
+        if _send_state(mark['pending']):
+            del mark['pending']
+            changed = True
+    if changed:
+        write_json(_states_path(), states)
 
 
 # --------------------------------------------------------------------------
@@ -224,7 +244,6 @@ def save_state(video, sub, index, state):
 # --------------------------------------------------------------------------
 def dialog(media_type, dbid):
     """Choose a subtitle of a library movie / episode and say whether it is in sync."""
-    from .collection import device_id
     from .episodes import is_movie
     from .videofiles import Files
     addon = get_addon()
@@ -241,6 +260,8 @@ def dialog(media_type, dbid):
     if not subs:
         actions.notify(lang(30488))
         return
+    for sub in subs:
+        sub['syncState'] = sub['syncState'] or 'unknown'
     chosen = 0
     while True:
         lines = []
@@ -257,15 +278,9 @@ def dialog(media_type, dbid):
         if answer < 0 or STATES[answer] == sub['syncState']:
             continue
         sub['syncState'] = STATES[answer]
-        save_state(video, sub, chosen, sub['syncState'])
-        if not has_key():
-            continue
         numbered = media_type == 'episode' and not is_movie(video)
-        try:  # not in the site yet: it goes with the next time the library is sent
-            request('POST', '/api/kodi/library/subtitle', {
-                'deviceId': device_id(), 'path': clean_path(video), 'subtitlePath': sub['path'], 'index': chosen,
+        body = {'path': clean_path(video), 'subtitlePath': sub['path'], 'index': chosen, 'syncState': sub['syncState'],
                 'season': to_int(item.get('season')) if numbered else None,
-                'episode': to_int(item.get('episode')) if numbered else None,
-                'syncState': sub['syncState']})
-        except ApiError as exc:
-            log('Subtitle state kept in Kodi, not sent: %s' % exc, xbmc.LOGWARNING)
+                'episode': to_int(item.get('episode')) if numbered else None}
+        # not in the site yet, or no answer: it goes the next time the library is compared
+        save_state(video, sub, chosen, sub['syncState'], None if has_key() and _send_state(body) else body)

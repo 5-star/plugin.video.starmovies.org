@@ -97,7 +97,8 @@ def _save_in_kodi(episode, imdb):
 
 def find(show, again=False):
     """{path of the episode: imdb id of its movie} of a show without id. again: also the ones that were not found before.
-    A problem with the site leaves the rest for the next time."""
+    A problem with the site is raised when an episode was never looked up: without the answer it would look like a movie that
+    is gone."""
     path = subtitles.clean_path(show.get('file'))
     items = of_show(show['tvshowid'])
     store_path = os.path.join(subtitles.profile_folder(), FOUND_FILE)
@@ -115,6 +116,8 @@ def find(show, again=False):
                 ids[file] = _look_up(show, episode, known)
             except ApiError as exc:
                 log('Episodes of "%s" not looked up: %s' % (show.get('title'), exc), xbmc.LOGWARNING)
+                if ids[file] is None:
+                    raise
                 asking = False
         if ids[file]:
             written = _save_in_kodi(episode, ids[file]) or written

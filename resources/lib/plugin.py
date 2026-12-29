@@ -293,7 +293,16 @@ class Plugin(object):
             search = 'plugin://%s/?%s' % (actions.TMDB_HELPER, urlencode({'info': 'search', 'tmdb_type': 'person',
                                                                           'query': entry['title']}))
             self.set_menu(item, [(self.lang(30099), 'ActivateWindow(Videos,"%s",return)' % search)])
-        return build_url(action='person', name=entry['title'], id=entry['id']), item, True
+        return build_url(action='person', name=entry['title'], id=entry['id'], photo=entry['poster'] or ''), item, True
+
+    def person_heading(self, person_id, name):
+        """First line of the titles of a person: who it is, as not every skin shows the name of the list. Opens their page."""
+        item = xbmcgui.ListItem('[B]%s[/B]' % name, offscreen=True)
+        icon = self.params.get('photo') or 'DefaultActor.png'
+        item.setArt({'icon': icon, 'thumb': icon, 'poster': icon, 'fanart': self.fanart})
+        item.setProperty('SpecialSort', 'top')
+        item.setProperty('IsPlayable', 'false')
+        return build_url(action='info', person=person_id) if person_id.startswith('nm') else build_url(action='noop'), item, False
 
     def do_people(self):
         name = self.params.get('name') or self.lang(30129)
@@ -386,7 +395,8 @@ class Plugin(object):
                 return
         if titles:
             index = libindex.lookup([valid_imdb(t['id']) for t in titles])
-            items = [self.title_item(t, index, info) for t in titles]
+            items = [self.person_heading(person_id, name)] if name else []
+            items += [self.title_item(t, index, info) for t in titles]
             self.finish(items, content=VIDEO_CONTENT, category=name, sort=True)
             return
         actor = {'actor': name}
@@ -415,6 +425,8 @@ class Plugin(object):
             items.append(('videodb://tvshows/titles/%d/' % show['tvshowid'], item, True))
         if not items:
             items = [self.message_item(self.lang(30094) % name, '', build_url(action='noop'))]
+        elif name:
+            items.insert(0, self.person_heading(person_id, name))
         self.finish(items, content=VIDEO_CONTENT, category=name, sort=True)
 
     # -- actions --------------------------------------------------------------
@@ -428,16 +440,17 @@ class Plugin(object):
             xbmc.executebuiltin('Container.Refresh')
 
     def do_info(self):
-        """The page of a title, asked for by another add-on (myKodi). state: a property of the Home window that says
+        """The page of a title, asked for by another add-on (myKodi), or of a person. state: a property of the Home window that says
         'open' while the page is open and is cleared when it closes."""
         home, state = xbmcgui.Window(10000), self.params.get('state', '')
         try:
             if state:
                 home.setProperty(state, 'open')
             imdb = valid_imdb(self.params.get('imdb'))
-            if imdb and actions.ensure_key():
+            person = self.params.get('person', '')
+            if (imdb or person) and actions.ensure_key():
                 from .info import windows
-                windows.Navigator().run('title', imdb)
+                windows.Navigator().run('title' if imdb else 'person', imdb or person)
         finally:
             if state:
                 home.clearProperty(state)

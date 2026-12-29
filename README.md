@@ -34,8 +34,10 @@ Features
   the Kodi library, update the site (library or any addon that provides the imdb id).
 - **Your library on StarMovies** (settings, off until you turn it on) – sends the movies and episodes of the Kodi
   library: path of the file (never the user / password of a network share), size, video and audio details and subtitles
-  with their language. What Kodi does not know is read from the header of each .mkv / .mp4, once. Only you see the files. On two Kodis that share one library, turn it on in only one.
-  Automatically, only what was added, changed or removed is sent. A TV show that IMDb does not have goes as
+  with their language. What Kodi does not know is read from the header of each .mkv / .mp4, once. Only you see the files.
+  Only what StarMovies does not have, or has different, is sent: Kodi is compared with the site. An account has one library: Kodis that
+  share a central database (MySQL, in `advancedsettings.xml`) have the same one, and any of them may send it; a Kodi with
+  another library is refused, unless you choose to put it in the place of the one there. A TV show that IMDb does not have goes as
   movies when its episodes are movies there; the id of each one is also saved in the Kodi library. The other titles without an IMDb id are
   solved in myKodi (Differences between Kodi and StarMovies).
   After sending everything by hand, it says how many titles are without id, or in the site but not in Kodi: they are solved in myKodi.
@@ -58,7 +60,7 @@ API
 The addon uses the StarMovies Kodi API with `Authorization: Bearer <key>` (`pageSize` up to 500):
 `GET /api/kodi/library`, `/library/movies`, `/library/shows`, `/me`, `/lists/{id}`, `/watched`, `/rated`, `/following`, `/people/{nm}/titles`,
 `/titles/{imdb}`, `/titles/{imdb}/lists`, `/people/{nm}`; `POST /rating`, `POST /watched`, `PUT` and `DELETE /lists/{id}/items/{imdb}` and `/library/titles/{imdb}`;
-`POST /library/items`, `/library/finish`, `/library/changes` and
+`POST /library/state`, `/library/items`, `/library/changes` and
 `/library/subtitle` for the files, `GET /similar` for the episodes of TV shows without id;
 `POST /pair/start` and `GET /pair/{device}` to connect with a code.
 

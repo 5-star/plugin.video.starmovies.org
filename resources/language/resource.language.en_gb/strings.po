@@ -758,7 +758,7 @@ msgid "Send automatically when it changes"
 msgstr ""
 
 msgctxt "#30475"
-msgid "Sends the movies and episodes of the Kodi library: path of the file (without user or password), video and audio details and subtitles. Only you see the files. If several Kodis share the same library, turn it on in only one."
+msgid "Sends the movies and episodes of the Kodi library: path of the file (without user or password), video and audio details and subtitles. Only you see the files. Your account has one library: Kodis that share a central database (MySQL) count as the same one, and only what StarMovies does not have is sent."
 msgstr ""
 
 msgctxt "#30476"
@@ -835,4 +835,12 @@ msgstr ""
 
 msgctxt "#30511"
 msgid "In my library"
+msgstr ""
+
+msgctxt "#30513"
+msgid "Your account already has the library of [B]%s[/B], and an account has only one. Kodis that share a central database (MySQL) count as the same library, but this Kodi has another one.[CR][CR]Use the library of this Kodi instead? The files of the other one are taken out of StarMovies."
+msgstr ""
+
+msgctxt "#30514"
+msgid "Library not sent: your account already has the one of %s"
 msgstr ""

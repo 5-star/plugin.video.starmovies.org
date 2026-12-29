@@ -47,9 +47,10 @@ IMDB_RE = re.compile(r'^tt\d{5,}$')
 
 class ApiError(Exception):
 
-    def __init__(self, message, status=0):
+    def __init__(self, message, status=0, data=None):
         super(ApiError, self).__init__(message)
         self.status = status
+        self.data = data if isinstance(data, dict) else {}  # what the site said with the error
 
     @property
     def unauthorized(self):
@@ -159,7 +160,8 @@ def request(method, path, body=None, key=None, auth=True):
         with urlopen(req, timeout=TIMEOUT) as response:
             raw = response.read().decode('utf-8-sig', 'replace')
     except HTTPError as exc:
-        raise ApiError(_error_text(exc), exc.code)
+        text, data = _error_text(exc)
+        raise ApiError(text, exc.code, data)
     except URLError as exc:
         raise ApiError(str(exc.reason))
     except (socket.timeout, OSError) as exc:
@@ -173,14 +175,14 @@ def request(method, path, body=None, key=None, auth=True):
 
 
 def _error_text(exc):
-    """{"error": "chave invalida"} -> 'chave invalida'."""
+    """{"error": "chave invalida"} -> 'chave invalida', and the whole answer."""
     try:
         data = json.loads(exc.read().decode('utf-8', 'replace'))
         if isinstance(data, dict):
-            return str(pick(data, 'error', 'message', 'title') or 'HTTP %s' % exc.code)
+            return str(pick(data, 'error', 'message', 'title') or 'HTTP %s' % exc.code), data
     except Exception:
         pass
-    return 'HTTP %s' % exc.code
+    return 'HTTP %s' % exc.code, {}
 
 
 # --------------------------------------------------------------------------

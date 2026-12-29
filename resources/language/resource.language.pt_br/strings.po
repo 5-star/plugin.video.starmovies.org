@@ -758,8 +758,8 @@ msgid "Send automatically when it changes"
 msgstr "Enviar automaticamente quando mudar"
 
 msgctxt "#30475"
-msgid "Sends the movies and episodes of the Kodi library: path of the file (without user or password), video and audio details and subtitles. Only you see the files. If several Kodis share the same library, turn it on in only one."
-msgstr "Envia os filmes e episódios da biblioteca do Kodi: caminho do arquivo (sem usuário nem senha), dados de vídeo e áudio e legendas. Só você vê os arquivos. Se vários Kodis compartilham a mesma biblioteca, ative em apenas um."
+msgid "Sends the movies and episodes of the Kodi library: path of the file (without user or password), video and audio details and subtitles. Only you see the files. Your account has one library: Kodis that share a central database (MySQL) count as the same one, and only what StarMovies does not have is sent."
+msgstr "Envia os filmes e episódios da biblioteca do Kodi: caminho do arquivo (sem usuário nem senha), dados de vídeo e áudio e legendas. Só você vê os arquivos. A sua conta tem uma só biblioteca: os Kodis que compartilham um banco de dados central (MySQL) contam como a mesma, e só é enviado o que o StarMovies ainda não tem."
 
 msgctxt "#30476"
 msgid "Send the Kodi library to StarMovies, with the paths of the files, video and audio details and subtitles?"
@@ -837,3 +837,11 @@ msgstr "%d filmes e %d séries estão no StarMovies mas não no Kodi"
 msgctxt "#30511"
 msgid "In my library"
 msgstr "Na minha biblioteca"
+
+msgctxt "#30513"
+msgid "Your account already has the library of [B]%s[/B], and an account has only one. Kodis that share a central database (MySQL) count as the same library, but this Kodi has another one.[CR][CR]Use the library of this Kodi instead? The files of the other one are taken out of StarMovies."
+msgstr "A sua conta já tem a biblioteca de [B]%s[/B], e uma conta só tem uma. Os Kodis que compartilham um banco de dados central (MySQL) contam como a mesma biblioteca, mas este Kodi tem outra.[CR][CR]Usar a biblioteca deste Kodi no lugar dela? Os arquivos da outra são retirados do StarMovies."
+
+msgctxt "#30514"
+msgid "Library not sent: your account already has the one of %s"
+msgstr "Biblioteca não enviada: a sua conta já tem a de %s"
