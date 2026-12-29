@@ -35,10 +35,10 @@ Features
 - **Your library on StarMovies** (settings, off until you turn it on) – sends the movies and episodes of the Kodi
   library: path of the file (never the user / password of a network share), size, video and audio details and subtitles
   with their language. What Kodi does not know is read from the header of each .mkv / .mp4, once. Only you see the files. On two Kodis that share one library, turn it on in only one.
-  Automatically, only what was added, changed or removed is sent. Titles without an IMDb id are listed in the settings,
-  to choose the right one from similar titles; the id is also saved in the Kodi library.
-  After sending everything by hand, the titles of the site's library that are not in Kodi are listed: unmark one to
-  remove it from the site.
+  Automatically, only what was added, changed or removed is sent. A TV show that IMDb does not have goes as
+  movies when its episodes are movies there; the id of each one is also saved in the Kodi library. The other titles without an IMDb id are
+  solved in myKodi (Differences between Kodi and StarMovies).
+  After sending everything by hand, it says how many titles are without id, or in the site but not in Kodi: they are solved in myKodi.
 - **StarMovies: Subtitles** (context menu on movies and episodes) – say whether each subtitle is in sync, out of sync
   or unknown; the site shows it.
 - **Synchronise both ways** – settings, with the list of what would change before anything is done.
@@ -59,7 +59,7 @@ The addon uses the StarMovies Kodi API with `Authorization: Bearer <key>` (`page
 `GET /api/kodi/library`, `/library/movies`, `/library/shows`, `/me`, `/lists/{id}`, `/watched`, `/rated`, `/following`, `/people/{nm}/titles`,
 `/titles/{imdb}`, `/titles/{imdb}/lists`, `/people/{nm}`; `POST /rating`, `POST /watched`, `PUT` and `DELETE /lists/{id}/items/{imdb}` and `/library/titles/{imdb}`;
 `POST /library/items`, `/library/finish`, `/library/changes` and
-`/library/subtitle` for the files, `GET /similar` for the titles without id;
+`/library/subtitle` for the files, `GET /similar` for the episodes of TV shows without id;
 `POST /pair/start` and `GET /pair/{device}` to connect with a code.
 
 Installation
@@ -87,6 +87,7 @@ Installation
 
 Release history
 ---------------
+7.3.2 - TV shows whose episodes are movies on StarMovies are sent as those movies; the differences are solved in myKodi<br />
 7.3.1 - Follows the new library of StarMovies, no longer kept as lists<br />
 7.3.0 - Send the Kodi library to StarMovies (files, video, audio, subtitles); say whether each subtitle is in sync<br />
 7.0.2 - Pages open faster (the Kodi library is read once into a local database, rebuilt only when it changes); lists are shown as videos, so Kodi's "unwatched only" filter is not shared with the library<br />

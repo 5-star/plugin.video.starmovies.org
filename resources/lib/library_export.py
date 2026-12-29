@@ -14,7 +14,7 @@ FILE = 'site_library.json'
 def export():
     """{'at', 'movies': [{id, title, year, runtime (minutes), by (director), poster}], 'shows': [...]}"""
     data = {'at': int(time.time()), 'movies': [], 'shows': []}
-    for key, _list_id, titles in absent._lists():
+    for key, _list_id, titles in absent.lists():
         data[key] = [{'id': t['id'], 'title': t['title'], 'year': t['year'], 'runtime': t['runtime'], 'by': t['subtitle'],
                       'poster': t['poster']} for t in titles]
     write_json(os.path.join(profile_folder(), FILE), data)

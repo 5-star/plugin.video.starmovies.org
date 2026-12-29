@@ -161,7 +161,8 @@ class LibraryMonitor(xbmc.Monitor):
         if media_type == 'tvshow':
             show_id = dbid
         else:
-            details = (jsonrpc(method, {key: dbid, 'properties': ['tvshowid']}) or {}).get(result) or {}
+            details = (jsonrpc(method, {key: dbid, 'properties': ['tvshowid'] + (['title', 'uniqueid'] if media_type == 'episode' else [])})
+                       or {}).get(result) or {}
             show_id = to_int(details.get('tvshowid'), -1)
         if show_id < 0:
             return
@@ -169,6 +170,8 @@ class LibraryMonitor(xbmc.Monitor):
                 or {}).get('tvshowdetails') or {}
         imdb = imdb_of(show)
         if not imdb:
+            if media_type == 'episode' and imdb_of(details):  # a movie in IMDb (episodes.py)
+                send_watched({'imdb': imdb_of(details), 'title': details.get('title') or imdb_of(details)}, watched)
             return
         furthest = furthest_episodes(show_id).get(show_id)
         info = {'imdb': imdb, 'title': show.get('title') or imdb}

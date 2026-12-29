@@ -7,7 +7,8 @@ longer in Kodi. Automatically only the differences go: what was sent is remember
 or gone is known here; when the totals of the site do not match, everything is sent again. A run that stops half way
 removes nothing. Streams (.strm, plugins, http) are not files one has: not sent.
 
-Titles the site cannot identify (no imdb id) are listed in "unmatched", for the user to choose (matching.py).
+Titles the site cannot identify (no imdb id) are counted in "unmatched"; the right one is chosen in myKodi. A TV show
+without id whose episodes are movies in IMDb goes as those movies (episodes.py).
 """
 import hashlib
 import json
@@ -21,7 +22,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from . import absent, matching, subtitles, videofiles
+from . import absent, episodes as as_movies, matching, subtitles, videofiles
 from .actions import ensure_key, notify, report_error
 from .starapi import ApiError, get_addon, has_key, imdb_of, jsonrpc, log, request, setting_bool, to_int
 from .subtitles import clean_path, iso
@@ -141,7 +142,7 @@ def _key(kind, *parts):
 class Sender(object):
     """One run. full: sends everything; otherwise only what differs from the state.
     deep: looks at the files of every video, not only of the ones that changed in Kodi.
-    compare: the answer brings in 'absent' the titles of the library of the site that are not in Kodi."""
+    compare: the answer says in 'absent' how many (movies, TV shows) of the library of the site are not in Kodi."""
 
     def __init__(self, full, deep=True, progress=None, confirm=None, compare=False):
         self.state = load_state()
@@ -221,8 +222,8 @@ class Sender(object):
         """To the next batch, if it has to go."""
         if previous and previous[:2] == entry[:2] and not self.full:
             self.new[key] = previous[:3] + entry[3:]
-            if not previous[2] and line:
-                self.unmatched.append(line)
+            if not previous[2]:
+                self._without_id(line)
             return
         self.batch.append((key, entry, payload, line))
         if len(self.batch) >= BATCH:
@@ -247,28 +248,45 @@ class Sender(object):
         for index in answer.get('skippedTitles' if name == 'titles' else 'skippedEpisodes') or []:
             _key_, entry, _payload, line = self.batch[index]
             entry[2] = False
-            if line:
-                self.unmatched.append(line)
+            self._without_id(line)
         self.sent += len(self.batch)
         self.batch = []
 
+    def _without_id(self, line):
+        if line and line not in self.unmatched:  # the episodes of a show share its line
+            self.unmatched.append(line)
+
     def _title(self, item, kind, path, payload, video=None):
         payload = dict(title_of(item, kind, path, self.choices), **payload)
-        return self._add('titles', _key(kind, path), payload, video, {
+        return self._add('titles', _key(kind, path), payload, video, self._line(item, kind, path))
+
+    @staticmethod
+    def _line(item, kind, path):
+        """What is kept of a title without id."""
+        return {
             'kind': kind, 'path': path, 'dbid': item['movieid' if kind == 'movie' else 'tvshowid'], 'title': item.get('title') or '',
-            'original': item.get('originaltitle') or '', 'year': to_int(item.get('year')), 'imdb': imdb_of(item) or ''})
+            'original': item.get('originaltitle') or '', 'year': to_int(item.get('year')), 'imdb': imdb_of(item) or ''}
+
+    def _episodes_as_movies(self, show, path, episodes):
+        """Sends the episodes of a show without id that are movies in IMDb; False when there is none. The show itself does
+        not go, and stays in the list of the ones without id while an episode is missing."""
+        line = self._line(show, 'tvshow', path)
+        if matching.chosen(self.choices, 'tvshow', path, line['imdb']) or not matching.pending([line], self.choices):
+            return False
+        found = as_movies.find(show, again=self.full)
+        for episode in episodes:
+            payload = media(episode)
+            imdb = found.get(payload['path'])
+            if imdb:
+                self.in_kodi.ids.add(imdb)
+                # without the tmdb id: the one of an episode would be another movie
+                self._add('titles', _key('movie', payload['path']), dict(payload, kind='movie', imdbId=imdb, tmdbId=None), episode, line)
+            elif found:
+                self._without_id(line)
+        return bool(found)
 
     def _seen(self, item, kind):
         self.in_kodi.add(item, matching.chosen(self.choices, kind, clean_path(item.get('file')), imdb_of(item)))
-
-    def _sent_paths(self):
-        """{imdb id: path} of what was sent the last time."""
-        paths = {}
-        for key, entry in self.old.items():
-            kind, path = json.loads(key)[:2]
-            if kind != 'episode' and len(entry) > 3 and entry[3]:
-                paths[entry[3]] = path
-        return paths
 
     def _read(self):
         self.totals = dict((label, to_int(((jsonrpc(m, {'limits': {'start': 0, 'end': 1}}) or {}).get('limits') or {}).get('total')))
@@ -290,8 +308,9 @@ class Sender(object):
             self._seen(show, 'tvshow')
             if show['tvshowid'] in owned:
                 path = clean_path(show.get('file')) or 'tvshow:%d' % show['tvshowid']
-                shows[show['tvshowid']] = path
-                self._title(show, 'tvshow', path, {'path': path})
+                if not self._episodes_as_movies(show, path, [e for e in episodes if e.get('tvshowid') == show['tvshowid']]):
+                    shows[show['tvshowid']] = path
+                    self._title(show, 'tvshow', path, {'path': path})
             self._next(20343)
         self._flush('titles')
         self._tell(20360, True)
@@ -321,6 +340,16 @@ class Sender(object):
             answer = request('POST', path, dict(body, confirm=True))
         return answer
 
+    def _absent(self, status):
+        """After closing, which takes out of the site what this Kodi no longer has."""
+        if not self.compare or status != 'ok':
+            return 0, 0
+        try:
+            return absent.count(self.in_kodi)
+        except ApiError as exc:  # everything was sent: this is only to say so
+            log('Library of the site not read: %s' % exc, xbmc.LOGWARNING)
+            return 0, 0
+
     def send(self):
         """The site's answer, with 'sent' (items that went) and 'unmatched' (titles without id)."""
         self.pool = ThreadPoolExecutor(READERS)
@@ -333,9 +362,6 @@ class Sender(object):
             self.files.save(prune=complete)
         # gone from Kodi, or no longer accepted by the site (an id that was removed)
         removed = [k for k, entry in self.old.items() if entry[2] and not (self.new.get(k) or [0, 0, False])[2]]
-        missing = []
-        if self.compare and self.new:  # before closing: that takes out of the site what this Kodi no longer has
-            missing = absent.find(self.in_kodi, self._sent_paths())
         if not self.new:  # an empty library is a source that is off or a new Kodi, not a clean-up
             answer = {'status': 'empty'}
         elif self.full or self.sent or removed or self.deep:
@@ -350,7 +376,7 @@ class Sender(object):
             if self.deep:
                 state['deep'] = time.time()
             save_state(state)
-        answer.update(sent=self.sent, absent=missing, unmatched=matching.pending(self.unmatched, self.choices))
+        answer.update(sent=self.sent, absent=self._absent(status), unmatched=matching.pending(self.unmatched, self.choices))
         log('Library sent (%s): status %s, %d sent, %d removed, %d without id' % (
             'all' if self.full else 'changes', status, self.sent, to_int(answer.get('removed')), len(answer['unmatched'])), xbmc.LOGINFO)
         return answer
@@ -479,38 +505,9 @@ def run_send(ask=True):
         xbmcgui.Dialog().ok(name, lang(30481))
         return
     text = lang(30478) % (to_int(answer.get('movies')), to_int(answer.get('shows')), to_int(answer.get('episodes')))
-    if not answer['unmatched']:
-        xbmcgui.Dialog().ok(name, text)
-    elif xbmcgui.Dialog().yesno(name, text + '[CR]' + waiting_text(answer['unmatched']) + '[CR]' + lang(30492)):
-        run_match()
-    absent.review(answer['absent'])
-
-
-def run_match():
-    """Settings button: the titles without id, one by one; what was chosen is sent at the end."""
-    addon = get_addon()
-    if not ensure_key():
-        return
-    state = load_state()
-    if state['items'] is None:
-        notify(addon.getLocalizedString(30493))
-        return
-    if not matching.dialog(state['unmatched']):
-        return
-    if not _begin():
-        return  # a run is under way: the choices go with the next one
-    # what was chosen is no longer without id; the site says so again if it does not know the id
-    choices = matching.load()
-    save_state(dict(load_state(), unmatched=[line for line in state['unmatched'] if not matching.has_id(line, choices)]))
-    bar = xbmcgui.DialogProgressBG()
-    bar.create(addon.getAddonInfo('name'), '')
-    try:
-        send(lambda percent, text: (_keep_alive(), bar.update(percent, addon.getAddonInfo('name'), text)) and None,
-             full=False, deep=False)
-    except ApiError as exc:
-        report_error(exc)
-        return
-    finally:
-        bar.close()
-        _end()
-    notify(addon.getLocalizedString(30501))
+    left = [waiting_text(answer['unmatched'])] if answer['unmatched'] else []
+    if any(answer['absent']):
+        left.append(lang(30493) % answer['absent'])
+    if left:
+        left.append(lang(30492))
+    xbmcgui.Dialog().ok(name, '[CR]'.join([text] + left))

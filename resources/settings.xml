@@ -170,16 +170,6 @@
 						<close>false</close>
 					</control>
 				</setting>
-				<setting id="library_match" type="action" label="30495" help="30502">
-					<level>0</level>
-					<data>RunPlugin(plugin://plugin.video.starmovies.org/?action=matchlibrary)</data>
-					<constraints>
-						<allowempty>true</allowempty>
-					</constraints>
-					<control type="button" format="action">
-						<close>false</close>
-					</control>
-				</setting>
 				<setting id="library_auto" type="boolean" label="30474" help="30475">
 					<level>0</level>
 					<default>false</default>

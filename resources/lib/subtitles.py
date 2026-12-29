@@ -225,6 +225,7 @@ def save_state(video, sub, index, state):
 def dialog(media_type, dbid):
     """Choose a subtitle of a library movie / episode and say whether it is in sync."""
     from .collection import device_id
+    from .episodes import is_movie
     from .videofiles import Files
     addon = get_addon()
     lang = addon.getLocalizedString
@@ -259,11 +260,12 @@ def dialog(media_type, dbid):
         save_state(video, sub, chosen, sub['syncState'])
         if not has_key():
             continue
+        numbered = media_type == 'episode' and not is_movie(video)
         try:  # not in the site yet: it goes with the next time the library is sent
             request('POST', '/api/kodi/library/subtitle', {
                 'deviceId': device_id(), 'path': clean_path(video), 'subtitlePath': sub['path'], 'index': chosen,
-                'season': to_int(item.get('season')) if media_type == 'episode' else None,
-                'episode': to_int(item.get('episode')) if media_type == 'episode' else None,
+                'season': to_int(item.get('season')) if numbered else None,
+                'episode': to_int(item.get('episode')) if numbered else None,
                 'syncState': sub['syncState']})
         except ApiError as exc:
             log('Subtitle state kept in Kodi, not sent: %s' % exc, xbmc.LOGWARNING)

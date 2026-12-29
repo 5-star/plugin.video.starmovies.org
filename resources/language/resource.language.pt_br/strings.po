@@ -822,81 +822,18 @@ msgid "inside the video"
 msgstr "dentro do vídeo"
 
 msgctxt "#30491"
-msgid "%d movies and %d TV shows without IMDb id: choose them in Settings, Library"
-msgstr "%d filmes e %d séries sem id do IMDb: escolha-os nas Configurações, Biblioteca"
+msgid "%d movies and %d TV shows without IMDb id"
+msgstr "%d filmes e %d séries sem id do IMDb"
 
 msgctxt "#30492"
-msgid "Choose them now, from similar titles?"
-msgstr "Escolher agora, entre títulos parecidos?"
+msgid "Solve them in myKodi: Differences between Kodi and StarMovies"
+msgstr "Resolva-os no myKodi: Diferenças entre o Kodi e o StarMovies"
 
 msgctxt "#30493"
-msgid "Send the library first"
-msgstr "Envie primeiro a biblioteca"
+msgid "%d movies and %d TV shows are in StarMovies but not in Kodi"
+msgstr "%d filmes e %d séries estão no StarMovies mas não no Kodi"
 
-msgctxt "#30494"
-msgid "All titles are identified"
-msgstr "Todos os títulos estão identificados"
 
-msgctxt "#30495"
-msgid "Titles without IMDb id"
-msgstr "Títulos sem id do IMDb"
-
-msgctxt "#30496"
-msgid "Search with another title"
-msgstr "Procurar com outro título"
-
-msgctxt "#30497"
-msgid "Write the IMDb id (tt...)"
-msgstr "Escrever o id do IMDb (tt...)"
-
-msgctxt "#30498"
-msgid "Leave it out"
-msgstr "Deixar de fora"
-
-msgctxt "#30499"
-msgid "Show the %d left out"
-msgstr "Mostrar os %d deixados de fora"
-
-msgctxt "#30500"
-msgid "That is not an IMDb id"
-msgstr "Isso não é um id do IMDb"
-
-msgctxt "#30501"
-msgid "Titles sent to StarMovies"
-msgstr "Títulos enviados para o StarMovies"
-
-msgctxt "#30502"
-msgid "Movies and TV shows StarMovies could not identify: choose the right one from similar titles; the page of the title opens to confirm it. The id is also saved in the Kodi library."
-msgstr "Filmes e séries que o StarMovies não conseguiu identificar: escolha o certo entre títulos parecidos; a página do título abre para confirmar. O id também fica salvo na biblioteca do Kodi."
-
-msgctxt "#30503"
-msgid "Is this the title of the file?"
-msgstr "É este o título do arquivo?"
-
-msgctxt "#30504"
-msgid "%s that are not in Kodi (%d): unmark to remove from the site"
-msgstr "%s que não estão no Kodi (%d): desmarque para remover do site"
-
-msgctxt "#30505"
-msgid "%d titles removed from the StarMovies library"
-msgstr "%d títulos removidos da biblioteca do StarMovies"
-
-msgctxt "#30506"
-msgid "%d titles could not be changed on StarMovies"
-msgstr "%d títulos não puderam ser alterados no StarMovies"
-
-msgctxt "#30507"
-msgid "Folder: %s"
-msgstr "Pasta: %s"
-
-msgctxt "#30508"
-msgid "Kodi: %s"
-msgstr "Kodi: %s"
-
-msgctxt "#30509"
-msgid "no folder found"
-msgstr "nenhuma pasta encontrada"
-
-msgctxt "#30510"
-msgid "Kodi: not there"
-msgstr "Kodi: não está"
+msgctxt "#30511"
+msgid "In my library"
+msgstr "Na minha biblioteca"

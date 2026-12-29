@@ -256,7 +256,7 @@ class TitleWindow(_Window):
         self.setProperty('poster', api.bigger(data.get('poster'), 'w500') or art.get('poster', ''))
         self.setProperty('fanart', api.bigger(data.get('backdrop'), 'w1280') or art.get('fanart', ''))
         if lib:
-            self.setProperty('playlabel', L(30416) if lib.kind == 'movie' else L(30417))
+            self.setProperty('playlabel', L(30417) if lib.kind == 'tvshow' else L(30416))
 
         # the director, highlighted below the plot (button 11 opens them)
         self.directors = [p for p in data.get('directors') or [] if p.get('id')]

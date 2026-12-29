@@ -262,7 +262,9 @@ class Plugin(object):
             kind, dbid, path = local
             tag.setDbId(dbid)
             plot.append('[B]%s[/B]' % self.lang(30091))
-            if kind == 'movie' and path:
+            if kind == 'episode':
+                tag.setMediaType(kind)
+            if kind != 'tvshow' and path:
                 url, folder = path, False
                 item.setProperty('IsPlayable', 'true')
             else:
@@ -521,11 +523,6 @@ class Plugin(object):
         """Settings button: sends the Kodi library (files, video, audio, subtitles)."""
         from .collection import run_send
         run_send()
-
-    def do_matchlibrary(self):
-        """Settings button: choose the title of the library items without imdb id."""
-        from .collection import run_match
-        run_match()
 
     def do_noop(self):
         pass

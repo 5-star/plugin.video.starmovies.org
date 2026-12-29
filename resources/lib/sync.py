@@ -11,13 +11,15 @@ import time
 import xbmcgui
 import xbmcvfs
 
+from . import episodes
 from .actions import ensure_key, report_error
 from .starapi import (ApiError, episode_label, furthest_episodes, get_addon, imdb_of, jsonrpc, list_page, mute, rate,
                       set_watched, to_int, valid_imdb)
 
 LOCAL_PROPERTIES = ['title', 'year', 'uniqueid', 'imdbnumber', 'playcount', 'lastplayed', 'userrating']
 SET_DETAILS = {'movie': ('VideoLibrary.SetMovieDetails', 'movieid'),
-               'tvshow': ('VideoLibrary.SetTVShowDetails', 'tvshowid')}
+               'tvshow': ('VideoLibrary.SetTVShowDetails', 'tvshowid'),
+               'episode': ('VideoLibrary.SetEpisodeDetails', 'episodeid')}  # one that is a movie in IMDb
 
 
 def lang(string_id):
@@ -30,15 +32,20 @@ def lang(string_id):
 def local_titles():
     """{imdb id: item} for the movies and TV shows of the Kodi library."""
     found = {}
+
+    def add(kind, dbid, imdb, item, title):
+        found.setdefault(imdb, {'kind': kind, 'id': dbid, 'imdb': imdb, 'title': title or imdb,
+                                'year': to_int(item.get('year')), 'playcount': to_int(item.get('playcount')),
+                                'lastplayed': str(item.get('lastplayed') or '')[:10],
+                                'userrating': to_int(item.get('userrating')), 'last': (0, 0)})
     for kind, method, key, listing in (('movie', 'VideoLibrary.GetMovies', 'movieid', 'movies'),
                                        ('tvshow', 'VideoLibrary.GetTVShows', 'tvshowid', 'tvshows')):
-        for item in (jsonrpc(method, {'properties': LOCAL_PROPERTIES}) or {}).get(listing, []):
-            imdb = imdb_of(item)
-            if imdb:
-                found.setdefault(imdb, {'kind': kind, 'id': item[key], 'imdb': imdb, 'title': item.get('title') or imdb,
-                                        'year': to_int(item.get('year')), 'playcount': to_int(item.get('playcount')),
-                                        'lastplayed': str(item.get('lastplayed') or '')[:10],
-                                        'userrating': to_int(item.get('userrating')), 'last': (0, 0)})
+        items = (jsonrpc(method, {'properties': LOCAL_PROPERTIES}) or {}).get(listing, [])
+        for item in items:
+            if imdb_of(item):
+                add(kind, item[key], imdb_of(item), item, item.get('title'))
+    for imdb, episode in episodes.as_movies(items):  # items: the TV shows, read last
+        add('episode', episode['episodeid'], imdb, dict(episode, year=(episode.get('firstaired') or '')[:4]), episode.get('title'))
     furthest = furthest_episodes()
     for item in found.values():
         if item['kind'] == 'tvshow':
@@ -299,8 +306,9 @@ def run_sync(what):
 # --------------------------------------------------------------------------
 def apply_watched(item, entry):
     stamp = (entry['date'] or time.strftime('%Y-%m-%d')) + ' 00:00:00'
-    if item['kind'] == 'movie':
-        jsonrpc('VideoLibrary.SetMovieDetails', {'movieid': item['id'], 'playcount': 1, 'lastplayed': stamp})
+    if item['kind'] != 'tvshow':
+        method, key = SET_DETAILS[item['kind']]
+        jsonrpc(method, {key: item['id'], 'playcount': 1, 'lastplayed': stamp})
         return
     # every episode up to the site's furthest one (all of them when the site has the whole show as watched)
     upto = site_episode(entry)

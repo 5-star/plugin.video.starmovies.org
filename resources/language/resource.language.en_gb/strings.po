@@ -822,83 +822,15 @@ msgid "inside the video"
 msgstr ""
 
 msgctxt "#30491"
-msgid "%d movies and %d TV shows without IMDb id: choose them in Settings, Library"
+msgid "%d movies and %d TV shows without IMDb id"
 msgstr ""
 
 msgctxt "#30492"
-msgid "Choose them now, from similar titles?"
+msgid "Solve them in myKodi: Differences between Kodi and StarMovies"
 msgstr ""
 
 msgctxt "#30493"
-msgid "Send the library first"
-msgstr ""
-
-msgctxt "#30494"
-msgid "All titles are identified"
-msgstr ""
-
-msgctxt "#30495"
-msgid "Titles without IMDb id"
-msgstr ""
-
-msgctxt "#30496"
-msgid "Search with another title"
-msgstr ""
-
-msgctxt "#30497"
-msgid "Write the IMDb id (tt...)"
-msgstr ""
-
-msgctxt "#30498"
-msgid "Leave it out"
-msgstr ""
-
-msgctxt "#30499"
-msgid "Show the %d left out"
-msgstr ""
-
-msgctxt "#30500"
-msgid "That is not an IMDb id"
-msgstr ""
-
-msgctxt "#30501"
-msgid "Titles sent to StarMovies"
-msgstr ""
-
-msgctxt "#30502"
-msgid "Movies and TV shows StarMovies could not identify: choose the right one from similar titles; the page of the title opens to confirm it. The id is also saved in the Kodi library."
-msgstr ""
-
-msgctxt "#30503"
-msgid "Is this the title of the file?"
-msgstr ""
-
-msgctxt "#30504"
-msgid "%s that are not in Kodi (%d): unmark to remove from the site"
-msgstr ""
-
-msgctxt "#30505"
-msgid "%d titles removed from the StarMovies library"
-msgstr ""
-
-msgctxt "#30506"
-msgid "%d titles could not be changed on StarMovies"
-msgstr ""
-
-msgctxt "#30507"
-msgid "Folder: %s"
-msgstr ""
-
-msgctxt "#30508"
-msgid "Kodi: %s"
-msgstr ""
-
-msgctxt "#30509"
-msgid "no folder found"
-msgstr ""
-
-msgctxt "#30510"
-msgid "Kodi: not there"
+msgid "%d movies and %d TV shows are in StarMovies but not in Kodi"
 msgstr ""
 
 msgctxt "#30511"

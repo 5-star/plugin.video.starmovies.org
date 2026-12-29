@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""A local, indexed copy of the Kodi video library: {imdb id: (kind, dbid, file)}.
+"""A local, indexed copy of the Kodi video library: {imdb id: (kind, dbid, file)}. kind: movie, tvshow, or episode
+(of a TV show that IMDb does not have, whose episodes are movies there).
 
 Every page of a list needs to know which of its titles are already in the Kodi library. Asking Kodi for the
 whole library each time (thousands of movies) is slow on a TV box, so the library is read once into a small
@@ -67,7 +68,8 @@ def rebuild(conn=None):
         if movies is None or shows is None:
             log('Library index not rebuilt: Kodi did not answer', xbmc.LOGWARNING)
             return False
-        rows = {}
+        from . import episodes  # it marks this copy as old
+        rows = dict((imdb, (imdb, 'episode', item['episodeid'], item.get('file', ''))) for imdb, item in episodes.as_movies(shows))
         for show in shows:
             imdb = imdb_of(show)
             if imdb:
