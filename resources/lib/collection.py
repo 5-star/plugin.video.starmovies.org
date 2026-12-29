@@ -199,7 +199,7 @@ class Sender(object):
             text = '%s: %s' % (xbmc.getLocalizedString(label), get_addon().getLocalizedString(30477) % (
                 self.done.get(label, 0), self.totals.get(label, 0)))
             percent = sum(self.done.values()) * 100 // max(1, sum(self.totals.values()))
-            if self.progress(min(99, percent), text) is False:
+            if self.progress(min(99, percent), text, label, self.sent + len(self.batch)) is False:
                 raise Cancelled()
 
     def _next(self, label):
@@ -396,7 +396,8 @@ class Sender(object):
 
 
 def send(progress=None, confirm=None, **how):
-    """progress(percent, text) -> False to cancel; confirm(count) -> True to let the site drop that many. how: see Sender."""
+    """progress(percent, text, label, going) -> False to cancel, going: how many are different and go to the site;
+    confirm(count) -> True to let the site drop that many. how: see Sender."""
     return Sender(progress=progress, confirm=confirm, **how).send()
 
 
@@ -450,9 +451,12 @@ def run_auto(changed, aborted):
     started, bar, paused = time.time(), [], []
     lang = addon.getLocalizedString
 
-    def progress(percent, text):
+    def progress(percent, _text, label, going):
+        """Comparing is not shown, only sending, with how many go: the count of what was compared looked like the whole
+        library was being sent."""
         _keep_alive()
-        if not bar and time.time() - started >= BAR_AFTER:
+        text = '%s: %d' % (xbmc.getLocalizedString(label), going)
+        if not bar and going and time.time() - started >= BAR_AFTER:
             bar.append(xbmcgui.DialogProgressBG())
             bar[0].create(lang(30473), text)
         if bar:
@@ -495,7 +499,7 @@ def run_send(ask=True, take_over=False):
     bar, other = xbmcgui.DialogProgress(), ''
     bar.create(lang(30473))
 
-    def progress(percent, text):
+    def progress(percent, text, _label, _going):
         _keep_alive()
         bar.update(percent, text)
         return not bar.iscanceled()

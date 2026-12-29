@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.starmovies.org" name="Star Movies" version="7.3.3" provider-name="Luis Rodrigues">
+<addon id="plugin.video.starmovies.org" name="Star Movies" version="7.3.4" provider-name="Luis Rodrigues">
 	<requires>
 		<import addon="xbmc.python" version="3.0.1"/>
 		<import addon="plugin.video.youtube" optional="true"/>
@@ -39,7 +39,10 @@
 		<license>GPL-3.0-only</license>
 		<website>https://www.starmovies.org</website>
 		<source>https://github.com/5-star/plugin.video.starmovies.org</source>
-		<news>7.3.3
+		<news>7.3.4
+- Automatic sending: nothing is shown while the library is compared with StarMovies; the progress only appears when something is different and goes, with how many
+
+7.3.3
 - An account has one library. Kodis that share a central database (MySQL) have the same one, and any of them may send it; a Kodi with another library gets an error, and by hand can take its place
 - What is sent is found by comparing Kodi with what StarMovies has, no longer with a list kept in each Kodi: a new Kodi with the same library sends nothing
 - The titles of a person start with who it is, and that line opens their page
